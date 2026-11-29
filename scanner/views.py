@@ -27,6 +27,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from scanner.analysis.security_scanner import full_security_scan
 from scanner.core.patcher import propose_patch
+from scanner.providers.llm import OllamaProvider
 
 from scanner.rag.rag_engine import SecurityRAGEngine
 from .models import APIKey, AuditLog, CodeScan, EmailVerification, Membership, Organization, Project, RepositoryEvent, RepositoryIntegration, ScanJob, UsageRecord, VulnerabilityReport

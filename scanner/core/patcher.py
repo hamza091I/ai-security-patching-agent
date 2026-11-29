@@ -12,6 +12,7 @@ import re
 from typing import Callable
 
 from scanner.analysis.security_scanner import full_security_scan
+from scanner.analysis.syntax_validator import validate_javascript_syntax
 
 
 
@@ -230,5 +231,4 @@ def run_patcher_on_code(code: str, filename: str = "sample.py") -> dict:
     result = propose_patch(code, filename)
     result["vulnerabilities"] = full_security_scan(code, filename)["all_findings"]
     result["retrieved_fixes"] = result["changes"]
-    from scanner.analysis.syntax_validator import validate_javascript_syntax
     return result
