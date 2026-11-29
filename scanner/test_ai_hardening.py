@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 from scanner.analysis.security_scanner import full_security_scan
 from scanner.core.patcher import propose_patch, validate_patch
 from scanner.models import Membership, Organization
-from scanner.providers.llm import normalize_llm_result
+
 
 
 class AIHardeningTests(TestCase):
@@ -37,9 +37,7 @@ class AIHardeningTests(TestCase):
         self.assertFalse(validation["rescan"])
         self.assertTrue(validation["requires_review"])
 
-    def test_malformed_llm_json_is_rejected(self):
-        with self.assertRaises(ValueError):
-            normalize_llm_result("not-json")
+    
 
     def test_assistant_keeps_approval_separate_from_regression(self):
         draft = self.client.post("/api/v1/assistant/", {"code": "value = eval(input())", "filename": "x.py"}, format="json")

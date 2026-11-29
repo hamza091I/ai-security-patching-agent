@@ -1,3 +1,4 @@
+
 name: quality
 
 on:
@@ -10,22 +11,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Python dependencies
         run: pip install -r requirements.txt coverage bandit pip-audit
+
+      - name: Install Node.js dependencies
+        run: npm ci
+
       - name: Django checks
         run: python manage.py check
+
       - name: Migration check
         run: python manage.py makemigrations --check --dry-run
+
       - name: Tests and coverage
         run: coverage run --source=scanner manage.py test && coverage report --fail-under=55
+
       - name: Benchmark regression
         run: python -m scanner.evaluation.benchmark_runner
+
       - name: Bandit baseline scan
         run: bandit -r scanner core_project -x scanner/migrations -ll
+
       - name: Dependency audit
         run: pip-audit -r requirements.txt
+
       - name: Docker build
         run: docker build -t sentinel-ai-security-agent .

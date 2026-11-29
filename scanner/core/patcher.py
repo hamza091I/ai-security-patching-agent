@@ -14,6 +14,7 @@ from typing import Callable
 from scanner.analysis.security_scanner import full_security_scan
 
 
+
 def _replace_once(code: str, pattern: str, replacement, *, flags=re.MULTILINE):
     patched, count = re.subn(pattern, replacement, code, count=1, flags=flags)
     return patched, count > 0
@@ -38,41 +39,90 @@ def _python_parseable(code: str) -> bool:
 
 
 def validate_patch(original: str, patched: str, filename: str = "sample.py") -> dict:
-    """Validate a proposal without executing submitted code.
+    """Validate a proposal without executing submitted code."""
 
-    The rescan uses the complete scanner so Bandit and extended rules participate.
-    A snippet has no repository test context, therefore the test result is explicit
-    rather than ``None``; repository CI remains the gate for real project tests.
-    """
-    syntax_valid = True
-    if filename.lower().endswith((".py", ".pyw")):
+    lower = filename.lower()
+    syntax_valid = False
+    syntax_status = "invalid"
+    syntax_engine = None
+    syntax_diagnostics = []
+    syntax_error = None
+
+    if lower.endswith((".py", ".pyw")):
         syntax_valid = _python_parseable(patched)
+        syntax_status = "valid" if syntax_valid else "invalid"
+        syntax_engine = "python_ast"
+
+    elif lower.endswith((".js", ".jsx", ".ts", ".tsx")):
+        syntax_result = validate_javascript_syntax(patched, filename)
+        syntax_valid = bool(
+            syntax_result.get("available") and syntax_result.get("valid")
+        )
+        syntax_status = (
+            "valid" if syntax_valid
+            else "invalid" if syntax_result.get("available")
+            else "unavailable"
+        )
+        syntax_engine = "typescript_compiler_api"
+        syntax_diagnostics = syntax_result.get("diagnostics", [])
+        syntax_error = syntax_result.get("error")
+
+    else:
+        syntax_status = "unsupported"
+        syntax_error = "Unsupported file extension for syntax validation."
 
     before_result = full_security_scan(original, filename)
     after_result = full_security_scan(patched, filename)
+
     before_findings = before_result.get("all_findings", [])
     after_findings = after_result.get("all_findings", [])
-    before_cwes = {f.get("cwe_id") for f in before_findings if f.get("cwe_id")}
-    after_cwes = {f.get("cwe_id") for f in after_findings if f.get("cwe_id")}
+
+    before_cwes = {
+        f.get("cwe_id") for f in before_findings if f.get("cwe_id")
+    }
+    after_cwes = {
+        f.get("cwe_id") for f in after_findings if f.get("cwe_id")
+    }
+
     remaining_cwes = before_cwes & after_cwes
     new_cwes = after_cwes - before_cwes
     changed = original != patched
-    rescan_valid = bool(syntax_valid and changed and not new_cwes and len(after_findings) < len(before_findings))
+
+    rescan_valid = bool(
+        syntax_valid
+        and changed
+        and not new_cwes
+        and len(after_findings) < len(before_findings)
+    )
+
+    reason = (
+        "syntax_validator_unavailable"
+        if syntax_status == "unavailable"
+        else "cleaner_full_rescan"
+        if rescan_valid
+        else "semantic_or_security_review_required"
+    )
+
     return {
         "syntax": syntax_valid,
+        "syntax_status": syntax_status,
+        "syntax_engine": syntax_engine,
+        "syntax_diagnostics": syntax_diagnostics,
+        "syntax_error": syntax_error,
         "rescan": rescan_valid,
         "before_findings": len(before_findings),
         "after_findings": len(after_findings),
         "remaining_cwes": sorted(remaining_cwes),
         "new_cwes": sorted(new_cwes),
         "requires_review": not rescan_valid or bool(remaining_cwes),
-        "reason": "cleaner_full_rescan" if rescan_valid else "semantic_or_security_review_required",
+        "reason": reason,
         "tests": {
             "status": "not_run",
             "passed": None,
             "reason": "A code snippet has no repository test context; run the repository test suite in CI before applying.",
         },
     }
+    
 
 
 def _patch_python(patched: str, changes: list[dict]) -> str:
@@ -180,4 +230,5 @@ def run_patcher_on_code(code: str, filename: str = "sample.py") -> dict:
     result = propose_patch(code, filename)
     result["vulnerabilities"] = full_security_scan(code, filename)["all_findings"]
     result["retrieved_fixes"] = result["changes"]
+    from scanner.analysis.syntax_validator import validate_javascript_syntax
     return result

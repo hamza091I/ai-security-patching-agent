@@ -112,9 +112,14 @@ def execute_scan_job(job_id):
         job.timeout_seconds = job.timeout_seconds or settings.SCAN_JOB_TIMEOUT_SECONDS
         job.save(update_fields=["status", "progress", "started_at", "heartbeat_at", "timeout_seconds"])
 
+    
     started = time.monotonic()
     try:
-        result = full_security_scan(code=job.source_code, filename=job.filename, engines=job.engines or None)
+        result = full_security_scan(
+            code=job.source_code,
+            filename=job.filename,
+            engines=job.engines,
+        )
         elapsed = time.monotonic() - started
         if elapsed > job.timeout_seconds:
             raise TimeoutError(f"Scan exceeded the {job.timeout_seconds}s execution limit.")
