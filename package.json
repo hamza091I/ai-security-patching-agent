@@ -1,0 +1,27 @@
+{
+  "name": "ai-security-patching-agent",
+  "version": "1.0.0",
+  "description": "A Django security scanning baseline with a normalized finding contract, Python AST and Bandit engines, JavaScript/TypeScript rules, optional Ollama provider, conservative patch proposals, benchmark evaluation, compare API, and scan history.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamza091I/ai-security-patching-agent.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/hamza091I/ai-security-patching-agent/issues"
+  },
+  "homepage": "https://github.com/hamza091I/ai-security-patching-agent#readme",
+  "dependencies": {
+    "typescript": "5.9.3"
+  }
+}
