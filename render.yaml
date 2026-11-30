@@ -70,7 +70,7 @@ services:
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    startCommand: sh -c "while true; do python manage.py process_scan_jobs --limit 10 --recover-stale --retry-failed; python manage.py process_repository_events --limit 20; python manage.py publish_repository_results --limit 20; sleep 5; done"
+    dockerCommand: sh -c "while true; do python manage.py process_scan_jobs --limit 10 --recover-stale --retry-failed; python manage.py process_repository_events --limit 20; python manage.py publish_repository_results --limit 20; sleep 5; done"
     envVars:
       - key: DJANGO_SECRET_KEY
         fromService:
