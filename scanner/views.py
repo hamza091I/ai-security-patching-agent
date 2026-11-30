@@ -13,6 +13,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import connection
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -69,6 +70,46 @@ def metrics_view(request):
         "scans_total": CodeScan.objects.filter(user=request.user).count(),
         "open_findings": VulnerabilityReport.objects.filter(scan__user=request.user, status="OPEN").count(),
     })
+
+
+class WorkspaceOverviewAPIView(APIView):
+    """Return the small, real data contract used by the Tarmeem Overview screen."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        organization = _workspace_for_user(request.user)
+        if not organization:
+            return Response({
+                "status": "success",
+                "workspace": None,
+                "stats": {"open_findings": 0, "critical_findings": 0, "scans": 0, "projects": 0, "queued_jobs": 0},
+                "recent_scans": [],
+            })
+
+        scans = CodeScan.objects.filter(organization=organization)
+        findings = VulnerabilityReport.objects.filter(scan__organization=organization)
+        recent = scans.annotate(finding_count=Count("vulnerabilities")).order_by("-created_at")[:6]
+        queued_jobs = organization.scan_jobs.filter(status__in=["PENDING", "RUNNING"]).count()
+        open_findings = findings.filter(status__in=["OPEN", "REOPENED"]).count()
+        critical_findings = findings.filter(status__in=["OPEN", "REOPENED"], severity="CRITICAL").count()
+        return Response({
+            "status": "success",
+            "workspace": {"id": organization.id, "name": organization.name, "slug": organization.slug, "plan": organization.plan},
+            "stats": {
+                "open_findings": open_findings,
+                "critical_findings": critical_findings,
+                "scans": scans.count(),
+                "projects": organization.projects.count(),
+                "queued_jobs": queued_jobs,
+            },
+            "recent_scans": [{
+                "id": scan.id,
+                "status": scan.status,
+                "is_vulnerable": scan.is_vulnerable,
+                "finding_count": scan.finding_count,
+                "created_at": scan.created_at.isoformat(),
+            } for scan in recent],
+        })
 
 
 @login_required(login_url="/login/")
@@ -801,7 +842,7 @@ class ReportExportAPIView(APIView):
             buffer = io.StringIO(); writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()) if rows else ["id", "scan_id", "cwe_id", "severity", "status", "line", "description", "recommendation"]); writer.writeheader(); writer.writerows(rows)
             response = HttpResponse(buffer.getvalue(), content_type="text/csv"); response["Content-Disposition"] = "attachment; filename=security-findings.csv"; return response
         if output_format == "sarif":
-            sarif = {"version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "runs": [{"tool": {"driver": {"name": "AI Security Patching Agent"}}, "results": [{"ruleId": row["cwe_id"], "level": row["severity"].lower(), "message": {"text": row["description"]}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": f"scan/{row['scan_id']}"}, "region": {"startLine": row["line"] or 1}}}]} for row in rows]}]}
+            sarif = {"version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "runs": [{"tool": {"driver": {"name": "Tarmeem Security Scanner"}}, "results": [{"ruleId": row["cwe_id"], "level": row["severity"].lower(), "message": {"text": row["description"]}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": f"scan/{row['scan_id']}"}, "region": {"startLine": row["line"] or 1}}}]} for row in rows]}]}
             response = HttpResponse(json.dumps(sarif, indent=2), content_type="application/sarif+json"); response["Content-Disposition"] = "attachment; filename=security-findings.sarif"; return response
         return Response({"status": "success", "generated_at": time.time(), "findings": rows})
 
@@ -991,7 +1032,7 @@ def register_view(request):
         raw_token = secrets.token_urlsafe(32)
         EmailVerification.objects.create(user=user, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), expires_at=timezone.now() + timezone.timedelta(hours=24))
         if email:
-            send_mail("Verify your Sentinel AI email", f"Verification token: {raw_token}", None, [email], fail_silently=True)
+            send_mail("Verify your Tarmeem email", f"Verification token: {raw_token}", None, [email], fail_silently=True)
 
         login(request, user)
         return redirect("/")

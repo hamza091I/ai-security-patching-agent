@@ -1,8 +1,9 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from scanner.models import Membership, Organization
+from scanner.models import CodeScan, Membership, Organization, VulnerabilityReport
 
 
 class SaaSPackTests(TestCase):
@@ -25,6 +26,30 @@ class SaaSPackTests(TestCase):
         self.assertEqual(usage.status_code, 200)
         self.assertEqual(usage.data["plan"], "FREE")
 
+    def test_workspace_overview_returns_live_workspace_signals(self):
+        scan = CodeScan.objects.create(
+            user=self.user,
+            organization=self.org,
+            original_code="password = 'unsafe-value'",
+            patched_code="password = os.getenv('PASSWORD')",
+            status="SUCCESS",
+            is_vulnerable=True,
+        )
+        VulnerabilityReport.objects.create(
+            scan=scan,
+            cwe_id="CWE-798",
+            vulnerability_type="Hardcoded secret",
+            severity="CRITICAL",
+            description="A literal credential was detected.",
+            recommendation="Use a secret manager.",
+        )
+        response = self.client.get("/api/v1/overview/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["workspace"]["name"], "SaaS")
+        self.assertEqual(response.data["stats"]["open_findings"], 1)
+        self.assertEqual(response.data["stats"]["critical_findings"], 1)
+        self.assertEqual(response.data["recent_scans"][0]["finding_count"], 1)
+
     def test_api_key_rotation(self):
         created = self.client.post("/api/v1/api-keys/", {"name": "rotate"}, format="json")
         old_prefix = created.data["api_key"]["prefix"]
@@ -44,6 +69,13 @@ class SaaSPackTests(TestCase):
         response = APIClient().post("/api/v1/auth/password-reset/", {"email": "missing@example.com"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["status"], "accepted")
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", PUBLIC_BASE_URL="https://tarmeem.example")
+    def test_password_reset_email_contains_tarmeem_reset_link(self):
+        response = APIClient().post("/api/v1/auth/password-reset/", {"email": self.user.email}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://tarmeem.example/reset-password?", mail.outbox[0].body)
 
     def test_extended_secret_scan(self):
         response = self.client.post("/api/scan/", {"filename": "config.yaml", "code": "password='super-secret-value'"}, format="json")

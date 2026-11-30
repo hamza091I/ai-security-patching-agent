@@ -43,7 +43,7 @@
 
 ## Outcome 7 — Product surfaces
 
-- [ ] بناء Overview dashboard ببطاقات risk posture وrecent scans وqueue health.
+- [x] بناء Overview dashboard ببطاقات risk posture وrecent scans وqueue health.
 - [ ] بناء Findings/Projects/Reports/Integrations/Settings sections قابلة للاستخدام من React.
 - [ ] بناء About page ببطاقات workflow والـ architecture والـ mission مع انتقالات لونية محسوبة.
 
@@ -57,6 +57,6 @@
 ## Outcome 9 — Verification and delivery
 
 - [ ] تشغيل Django checks، migrations، test suite، coverage، Bandit، pip-audit، frontend typecheck، frontend build.
-- [ ] تشغيل HTTP smoke tests لمسارات auth/dashboard/scan/health.
+- [x] تشغيل HTTP smoke tests لمسارات auth/dashboard/scan/health.
 - [x] مراجعة عدم وجود secrets أو debug production defaults.
 - [ ] عمل commit واضح ورفع النسخة إلى GitHub بعد نجاح الفحوصات، ثم نشرها فقط بعد تأكيد المستخدم.

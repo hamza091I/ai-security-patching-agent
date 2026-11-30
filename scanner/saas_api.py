@@ -1,7 +1,9 @@
 import hashlib
 import secrets
 from datetime import timedelta
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib.auth import authenticate, login, get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -31,7 +33,7 @@ def page(queryset, request, serializer, default=25, maximum=100):
 class OpenAPISchemaAPIView(APIView):
     permission_classes = [AllowAny]
     def get(self, request):
-        return Response({"openapi": "3.0.3", "info": {"title": "Sentinel AI Security API", "version": "1.0.0"}, "servers": [{"url": "/"}], "paths": {
+        return Response({"openapi": "3.0.3", "info": {"title": "Tarmeem Security API", "version": "1.0.0"}, "servers": [{"url": "/"}], "paths": {
             "/api/v1/scan-jobs/": {"post": {"summary": "Create a durable security scan job"}},
             "/api/v1/findings/": {"get": {"summary": "List paginated findings"}},
             "/api/v1/api-keys/": {"get": {"summary": "List workspace keys"}, "post": {"summary": "Create a workspace key"}},
@@ -54,7 +56,7 @@ class TeamAPIView(APIView):
         if not org or not email or role not in {"ADMIN", "DEVELOPER", "VIEWER"}: return Response({"status": "error", "message": "Valid workspace, email and role are required."}, status=400)
         raw = secrets.token_urlsafe(32)
         invite = TeamInvite.objects.create(organization=org, email=email, role=role, token_hash=hashlib.sha256(raw.encode()).hexdigest(), invited_by=request.user, expires_at=timezone.now() + timedelta(days=7))
-        send_mail("You are invited to Sentinel AI", f"Invite token: {raw}", None, [email], fail_silently=True)
+        send_mail("You are invited to Tarmeem", f"Invite token: {raw}", None, [email], fail_silently=True)
         AuditLog.objects.create(organization=org, actor=request.user, action="team.invite_created", metadata={"email": email, "role": role, "invite_id": invite.id})
         return Response({"status": "success", "invite_id": invite.id, "email": email, "token": "sent_by_email"}, status=201)
 
@@ -177,7 +179,9 @@ class PasswordResetRequestAPIView(APIView):
         user = get_user_model().objects.filter(email__iexact=email, is_active=True).first()
         if user:
             token = default_token_generator.make_token(user)
-            send_mail("Reset your Sentinel AI password", f"Use token {user.pk}:{token} with the reset endpoint.", None, [email], fail_silently=True)
+            base_url = settings.PUBLIC_BASE_URL or "http://127.0.0.1:8000"
+            reset_url = f"{base_url}/reset-password?{urlencode({'user_id': user.pk, 'token': token})}"
+            send_mail("Reset your Tarmeem password", f"Open this secure link to choose a new password:\n\n{reset_url}", None, [email], fail_silently=True)
         return Response({"status": "accepted", "message": "If that email exists, reset instructions were sent."})
 
 

@@ -18,7 +18,7 @@ class ProviderActions:
     def _request(self, method, path, **kwargs):
         return self.client._request(method, path, **kwargs)
 
-    def upload_sarif(self, repository_url, commit_sha, ref, sarif_document, tool_name="AI Security Patching Agent"):
+    def upload_sarif(self, repository_url, commit_sha, ref, sarif_document, tool_name="Tarmeem Security Scanner"):
         encoded = base64.b64encode(json.dumps(sarif_document).encode("utf-8")).decode("ascii")
         if self.client.provider == "GITHUB":
             slug = _github_slug(repository_url)
