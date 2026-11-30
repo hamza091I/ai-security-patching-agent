@@ -3,6 +3,7 @@ import hmac
 import json
 
 from django.conf import settings
+from django.db import IntegrityError
 from django.utils.text import slugify
 
 from scanner.models import AuditLog, Project, RepositoryEvent, RepositoryIntegration
@@ -62,15 +63,20 @@ def ingest_webhook(integration, headers, raw_body):
         status = "QUEUED"
     else:
         status = "RECEIVED"
-    event = RepositoryEvent.objects.create(
-        integration=integration,
-        event_type=event_type,
-        delivery_id=delivery,
-        ref=ref,
-        commit_sha=sha,
-        payload=payload,
-        status=status,
-    )
+    try:
+        event = RepositoryEvent.objects.create(
+            integration=integration,
+            event_type=event_type,
+            delivery_id=delivery,
+            ref=ref,
+            commit_sha=sha,
+            payload=payload,
+            status=status,
+        )
+    except IntegrityError:
+        if not delivery:
+            raise
+        event = RepositoryEvent.objects.get(integration=integration, delivery_id=delivery)
     AuditLog.objects.create(
         organization=integration.organization,
         action="repository_event.received",

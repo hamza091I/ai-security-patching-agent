@@ -2,6 +2,7 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -86,6 +87,7 @@ class RepositoryIntegration(models.Model):
     refresh_token_encrypted = models.TextField(blank=True)
     token_expires_at = models.DateTimeField(null=True, blank=True)
     oauth_state = models.CharField(max_length=120, blank=True)
+    oauth_state_created_at = models.DateTimeField(null=True, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
     connected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -117,6 +119,7 @@ class RepositoryEvent(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["status", "created_at"], name="repo_event_status_created")]
+        constraints = [models.UniqueConstraint(fields=["integration", "delivery_id"], condition=Q(delivery_id__gt=""), name="unique_integration_delivery")]
 
 
 class CodeScan(models.Model):

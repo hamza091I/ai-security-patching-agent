@@ -13,6 +13,7 @@ from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from scanner.permissions import WorkspaceRolePermission
 
 from scanner.models import APIKey, AssistantRequest, AuditLog, EmailVerification, Membership, TeamInvite, UsageRecord
 from scanner.core.patcher import propose_patch, validate_patch
@@ -43,7 +44,9 @@ class OpenAPISchemaAPIView(APIView):
 
 
 class TeamAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
     def get(self, request):
         org = _workspace_for_user(request.user)
         if not org: return Response({"status": "success", "members": []})
@@ -62,7 +65,9 @@ class TeamAPIView(APIView):
 
 
 class APIKeyRotateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
     def post(self, request, prefix):
         org = _workspace_for_user(request.user)
         old = APIKey.objects.filter(organization=org, prefix=prefix, revoked_at__isnull=True).first()
@@ -84,7 +89,9 @@ class UsageAPIView(APIView):
 
 
 class AssistantAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "DEVELOPER", "PATCH": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
     def post(self, request):
         org = _workspace_for_user(request.user)
         code = request.data.get("code", "")

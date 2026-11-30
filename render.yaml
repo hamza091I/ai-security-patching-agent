@@ -70,7 +70,7 @@ services:
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: python manage.py process_scan_jobs --limit 10 --recover-stale --retry-failed
+    dockerCommand: python manage.py process_scan_jobs --limit 10 --recover-stale --retry-failed --loop
     envVars:
       - key: DJANGO_SECRET_KEY
         fromService:

@@ -16,6 +16,7 @@ from django.db import connection
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
+from datetime import timedelta
 from django.utils.text import slugify
 from django.core import signing
 from django.core.cache import cache
@@ -26,6 +27,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from scanner.permissions import WorkspaceRolePermission
 
 from scanner.analysis.security_scanner import full_security_scan
 from scanner.core.patcher import propose_patch
@@ -445,7 +447,9 @@ def _workspace_for_user(user):
 
 
 class ProjectListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "DEVELOPER"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request):
         organization = _workspace_for_user(request.user)
@@ -481,7 +485,9 @@ class ProjectListCreateAPIView(APIView):
 
 
 class IntegrationListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request):
         organization = _workspace_for_user(request.user)
@@ -526,7 +532,9 @@ class IntegrationListCreateAPIView(APIView):
 
 
 class IntegrationOAuthStartAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"GET": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request, integration_id):
         organization = _workspace_for_user(request.user)
@@ -535,7 +543,8 @@ class IntegrationOAuthStartAPIView(APIView):
             return Response({"status": "error", "message": "Integration not found."}, status=404)
         state = new_state()
         integration.oauth_state = state
-        integration.save(update_fields=["oauth_state", "updated_at"])
+        integration.oauth_state_created_at = timezone.now()
+        integration.save(update_fields=["oauth_state", "oauth_state_created_at", "updated_at"])
         try:
             url = build_authorization_url(integration.provider, state)
         except (RuntimeError, ValueError) as exc:
@@ -556,7 +565,8 @@ class IntegrationOAuthCallbackAPIView(APIView):
                 return redirect(f"/?integration=denied&provider={provider}")
             return Response({"status": "error", "message": "The provider authorization was denied."}, status=400)
         integration = RepositoryIntegration.objects.filter(provider=provider.upper(), oauth_state=state).first()
-        if not integration or not state or not code:
+        state_is_fresh = bool(integration and integration.oauth_state_created_at and integration.oauth_state_created_at >= timezone.now() - timedelta(minutes=10))
+        if not integration or not state or not code or not state_is_fresh:
             if wants_html:
                 return redirect("/?integration=invalid")
             return Response({"status": "error", "message": "Invalid or expired OAuth state."}, status=400)
@@ -569,7 +579,9 @@ class IntegrationOAuthCallbackAPIView(APIView):
         for field, value in values.items():
             setattr(integration, field, value)
         integration.status = "ACTIVE"
-        integration.save(update_fields=[*values.keys(), "status", "updated_at"])
+        integration.oauth_state = ""
+        integration.oauth_state_created_at = None
+        integration.save(update_fields=[*values.keys(), "status", "oauth_state", "oauth_state_created_at", "updated_at"])
         AuditLog.objects.create(organization=integration.organization, action="integration.oauth_connected", metadata={"integration_id": integration.id, "provider": integration.provider})
         if wants_html:
             return redirect(f"/?integration=connected&integration_id={integration.id}")
@@ -640,7 +652,9 @@ def enqueue_remote_scan(integration, ref=None, event=None):
 
 
 class IntegrationSyncAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "DEVELOPER"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def post(self, request, integration_id):
         organization = _workspace_for_user(request.user)
@@ -723,7 +737,9 @@ class IntegrationEventsAPIView(APIView):
 
 class IntegrationEventPublishAPIView(APIView):
     """Manually publish (or retry) the feedback for one repository event."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def post(self, request, integration_id, event_id):
         organization = _workspace_for_user(request.user)
@@ -743,7 +759,9 @@ class IntegrationEventPublishAPIView(APIView):
 
 
 class FindingListUpdateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"PATCH": "DEVELOPER"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request):
         organization = _workspace_for_user(request.user)
@@ -796,7 +814,9 @@ class FindingListUpdateAPIView(APIView):
 
 
 class APIKeyListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request):
         organization = _workspace_for_user(request.user)
@@ -815,7 +835,9 @@ class APIKeyListCreateAPIView(APIView):
 
 
 class APIKeyRevokeAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "ADMIN"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def post(self, request, prefix):
         organization = _workspace_for_user(request.user)
@@ -867,7 +889,9 @@ def _serialize_scan_job(job, include_source=False):
 
 
 class ScanJobListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "DEVELOPER"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def get(self, request):
         organization = _workspace_for_user(request.user)
@@ -886,6 +910,17 @@ class ScanJobListCreateAPIView(APIView):
         max_bytes = settings.MAX_SCAN_BYTES
         if len(source_code.encode("utf-8")) > max_bytes:
             return Response({"status": "error", "message": "Source code exceeds the 1 MB plan limit."}, status=413)
+        filename = str(request.data.get("filename", "sample.py"))
+        selected_engine = str(request.data.get("engine", "")).strip().lower() or None
+        input_error = _validate_scan_input(source_code, filename, selected_engine)
+        if input_error:
+            return Response({"status": "error", "code": "invalid_scan_input", "message": input_error}, status=400)
+        if selected_engine:
+            engines = {"iac-docker": ["extended"], "python": ["ast", "bandit", "extended"], "javascript": ["javascript", "extended"], "typescript": ["javascript", "extended"]}[selected_engine]
+        else:
+            engines = request.data.get("engines", ["ast", "bandit", "javascript"])
+            if not isinstance(engines, list) or not engines or any(str(engine) not in {"ast", "bandit", "javascript", "extended"} for engine in engines):
+                return Response({"status": "error", "code": "invalid_engines", "message": "engines must be a non-empty list of supported engines."}, status=400)
         project = None
         project_id = request.data.get("project_id")
         if project_id:
@@ -902,8 +937,8 @@ class ScanJobListCreateAPIView(APIView):
             organization=organization,
             project=project,
             requested_by=request.user,
-            filename=str(request.data.get("filename", "sample.py"))[:255],
-            engines=request.data.get("engines", ["ast", "bandit", "javascript"]),
+            filename=filename[:255],
+            engines=engines,
             source_code=source_code,
             idempotency_key=idempotency_key,
         )
@@ -913,7 +948,9 @@ class ScanJobListCreateAPIView(APIView):
 
 
 class ScanJobDetailAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, WorkspaceRolePermission]
+    required_roles = {"POST": "DEVELOPER"}
+    get_workspace = staticmethod(_workspace_for_user)
 
     def _job(self, request, job_id):
         organization = _workspace_for_user(request.user)

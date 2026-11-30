@@ -19,9 +19,9 @@ RUN npm ci --omit=dev
 
 COPY . .
 
-RUN if [ -f frontend/package.json ]; then cd frontend && npm install --no-audit --no-fund && npm run build; fi
+RUN if [ -f frontend/package.json ]; then cd frontend && npm ci --no-audit --no-fund && npm run build; fi
 
-RUN python manage.py collectstatic --noinput 2>/dev/null || true \
+RUN python manage.py collectstatic --noinput \
     && chown -R app:app /app
 
 USER app
