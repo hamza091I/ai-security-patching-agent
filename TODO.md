@@ -2,61 +2,61 @@
 
 ## Outcome 1 — React product shell and route contract
 
-- [x] إنشاء frontend React + TypeScript + Vite داخل مجلد مستقل، مع build يعمل ويخدم من Django في الإنتاج.
-- [x] توفير الصفحات `/login` و`/signup` و`/app` و`/app/scan` و`/about` مع route guard وحالة loading/error/empty قابلة للاستخدام.
-- [x] توفير `manus-routes.json` كامل ومتزامن مع الصفحات.
-- [x] إزالة اعتماد dashboard على inline JavaScript مع الحفاظ على API compatibility.
+- [x] Create a standalone React + TypeScript + Vite frontend with a working build served by Django in production.
+- [x] Provide `/login`, `/signup`, `/app`, `/app/scan`, and `/about` with usable route guards and loading/error/empty states.
+- [x] Provide a complete `manus-routes.json` synchronized with the application routes.
+- [x] Remove dashboard dependence on inline JavaScript while preserving API compatibility.
 
 ## Outcome 2 — Human product identity
 
-- [x] تطبيق اسم العرض Tarmeem ولغة بشرية خفيفة في الـ UI والـ About والـ onboarding.
-- [x] عدم إعادة تسمية modules الداخلية التي تعتمد عليها imports/migrations؛ تكون أسماء الملفات التقنية ثابتة وواضحة.
-- [x] تطبيق visual system داكنًا مقروءًا، responsive، accessible، مع reduced-motion.
+- [x] Apply the Tarmeem display name and clear, human product language throughout the UI, About page, and onboarding.
+- [x] Keep internal modules stable when imports, migrations, or CI depend on them; technical file names remain clear and professional.
+- [x] Apply a readable dark visual system with responsive behavior, accessibility, and reduced-motion support.
 
 ## Outcome 3 — Authentication and account safety
 
-- [x] فرض email مطلوب وGmail فقط في signup، مع normalized uniqueness ورسائل خطأ واضحة.
-- [x] توفير login/logout/session bootstrap للـ React.
-- [x] توفير verification وpassword reset عبر mail backend قابل للإنتاج، مع fallback محلي واضح.
-- [ ] تشديد CSRF/session/security headers وrate limits وإخفاء تفاصيل وجود الحساب.
+- [x] Require email and enforce Gmail-only signup, with normalized uniqueness and clear validation errors.
+- [x] Provide React login, logout, and session bootstrap flows.
+- [x] Provide production-ready email verification and password reset contracts with a clear local fallback.
+- [ ] Harden CSRF, sessions, security headers, rate limits, and account-existence privacy consistently across all flows.
 
 ## Outcome 4 — Scanner workspace
 
-- [x] توفير engine picker للخيارات Python وJavaScript وTypeScript وIaC/Docker، بدون select-only UX.
-- [x] تمرير filename/language/engine إلى API بعقد typed والتحقق من الحجم والامتداد.
-- [x] عرض findings، severity، CWE، evidence، diagnostics، patch proposal، rescan status، وrequires-review.
-- [ ] دعم polling لـ scan jobs مع progress/retry/failure states.
+- [x] Provide an engine picker for Python, JavaScript, TypeScript, and IaC/Docker without a select-only UX.
+- [x] Pass filename, language, and engine through a typed API contract with size and extension validation.
+- [x] Display findings, severity, CWE, evidence, diagnostics, patch proposals, rescan status, and review requirements.
+- [ ] Add durable scan-job polling with progress, retry, and failure states to the React workspace.
 
 ## Outcome 5 — IaC and Docker scanning
 
-- [x] إضافة language detection ومسار rules منظم لـ Dockerfile وTerraform وKubernetes YAML وCompose YAML.
-- [x] اكتشاف مجموعة عملية من misconfigurations ذات severity وrecommendation وline evidence.
-- [x] إنشاء patch proposals محافظة لا تنفذ الكود ولا تعدل الملفات تلقائيًا.
-- [x] إضافة اختبارات إيجابية وسلبية وعدم كسر Python/JS/TS.
+- [x] Add language detection and an organized rule path for Dockerfile, Terraform, Kubernetes YAML, and Compose YAML.
+- [x] Detect a practical set of misconfigurations with severity, recommendations, and line evidence.
+- [x] Create conservative patch proposals that never execute code or modify files automatically.
+- [x] Add positive and negative tests without breaking Python, JavaScript, or TypeScript behavior.
 
 ## Outcome 6 — Backend/API product hardening
 
-- [ ] توحيد API v1 error envelope وrequest IDs والـ pagination والـ filtering.
-- [ ] مراجعة ownership/tenant scoping على projects/scans/findings/reports/integrations.
-- [ ] تحسين health/readiness/metrics/audit logs وidempotency وtimeouts.
-- [ ] تحديث OpenAPI وREADME بعقود React والـ production environment.
+- [ ] Standardize the API v1 error envelope, request IDs, pagination, and filtering.
+- [ ] Review ownership and tenant scoping across projects, scans, findings, reports, and integrations.
+- [ ] Improve health, readiness, metrics, audit logs, idempotency, and timeouts.
+- [ ] Update OpenAPI and README with the React contracts and production environment requirements.
 
 ## Outcome 7 — Product surfaces
 
-- [x] بناء Overview dashboard ببطاقات risk posture وrecent scans وqueue health.
-- [ ] بناء Findings/Projects/Reports/Integrations/Settings sections قابلة للاستخدام من React.
-- [ ] بناء About page ببطاقات workflow والـ architecture والـ mission مع انتقالات لونية محسوبة.
+- [x] Build an Overview dashboard with risk posture, recent scans, and queue health cards.
+- [ ] Build usable React sections for Findings, Projects, Reports, Integrations, and Settings.
+- [ ] Build an About page with workflow, architecture, and mission cards using measured color transitions.
 
 ## Outcome 8 — Production readiness
 
-- [x] فصل development/test/production settings مع PostgreSQL وRedis/Celery configuration.
-- [x] تحديث Docker image لتثبيت وبناء React وتشغيل Django/Gunicorn مع health endpoint.
-- [x] إعداد mail/OAuth/allowed hosts/CORS/HTTPS عبر environment declarations فقط.
-- [x] توثيق ما يلزم من Gmail/SMTP وGitHub OAuth وpublic HTTPS قبل النشر.
+- [x] Separate development, test, and production settings with PostgreSQL and Redis/Celery configuration.
+- [x] Update the Docker image to install and build React, run Django/Gunicorn, and expose a health endpoint.
+- [x] Configure mail, OAuth, allowed hosts, CORS, and HTTPS through environment declarations only.
+- [x] Document the Gmail/SMTP, GitHub OAuth, and public HTTPS requirements before deployment.
 
 ## Outcome 9 — Verification and delivery
 
-- [ ] تشغيل Django checks، migrations، test suite، coverage، Bandit، pip-audit، frontend typecheck، frontend build.
-- [x] تشغيل HTTP smoke tests لمسارات auth/dashboard/scan/health.
-- [x] مراجعة عدم وجود secrets أو debug production defaults.
-- [ ] عمل commit واضح ورفع النسخة إلى GitHub بعد نجاح الفحوصات، ثم نشرها فقط بعد تأكيد المستخدم.
+- [ ] Run Django checks, migrations, the full test suite, coverage, Bandit, pip-audit, frontend typecheck, and frontend build.
+- [x] Run HTTP smoke tests for auth, dashboard, scanner, and health routes.
+- [x] Review the repository for secrets and unsafe production debug defaults.
+- [ ] Create a clear commit and push to GitHub after successful checks, then deploy only after user confirmation.

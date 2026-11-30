@@ -2,84 +2,84 @@
 
 ## Product direction
 
-حوّل المشروع إلى منصة أمن برمجيات قابلة للبيع باسم ظاهر بشري وخفيف: **Tarmeem**. المنتج يخدم فرق التطوير والأمن في دورة واضحة: Scan → Explain → Prioritize → Propose fix → Re-scan → Report. تبقى أسماء Python/Django الداخلية مستقرة حتى لا تنكسر الاستيرادات، بينما تكون هوية المنتج والـ copy والأقسام الظاهرة أكثر إنسانية وأقل اعتمادًا على كلمة AI.
+Turn the project into a sellable software security platform with a clear, human-facing identity: **Tarmeem**. The product supports engineering and security teams through a practical loop: Scan → Explain → Prioritize → Propose a fix → Re-scan → Report. Internal Python/Django names remain stable so imports, migrations, and CI do not break, while the visible identity and product copy stay human and avoid unnecessary AI-centric language.
 
 ## Architecture target
 
-- Django REST Framework هو المصدر الوحيد للـ backend وواجهات API.
-- React + TypeScript + Vite هو frontend مستقل داخل `frontend/` ويستهلك API versioned.
-- Django يخدم SPA build في الإنتاج، مع fallback واضح للصفحات غير API.
-- Multi-tenant access يبقى مفروضًا على مستوى organization/project في كل query.
-- Scan jobs تبقى durable وتعمل عبر worker process، مع Redis/Celery adapter قابل للتفعيل بدل تنفيذ الفحص الثقيل داخل request.
-- PostgreSQL هو production database؛ SQLite فقط للتطوير والاختبارات.
-- أسرار OAuth والبريد لا تدخل المستودع؛ تستخدم environment/config declarations.
-- Docker/IaC يمران عبر لغة تحليل مستقلة وpatch proposal آمن، ولا يتم تنفيذ كود المستخدم.
+- Django REST Framework is the single source of truth for the backend and API contracts.
+- React + TypeScript + Vite is the standalone frontend in `frontend/` and consumes versioned APIs.
+- Django serves the production SPA build with a clear fallback for non-API routes.
+- Multi-tenant access is enforced at the organization and project level for every query.
+- Scan jobs are durable and run through a worker process, with a Redis/Celery adapter available instead of performing heavy scans inside requests.
+- PostgreSQL is the production database; SQLite is used only for development and tests.
+- OAuth and email secrets never enter the repository; they are supplied through environment/config declarations.
+- Docker and IaC are processed through an independent analysis path with safe patch proposals; submitted code is never executed.
 
 ## Visual direction
 
 ### Candidate styles
 
-- **Midnight Operations** (0.04): لوحة عمليات داكنة، حادة، كثيفة، مع cyan signal وamber/red severity.
-- **Human Signals** (0.07): واجهة أمنية داكنة مع لمسات mint وcoral، لغة مباشرة ومرحة قليلًا دون طفولية.
-- **Quiet Enterprise** (0.06): خلفيات فاتحة، جداول هادئة، ألوان مخاطر محسوبة، وواجهة أقل حركة.
+- **Midnight Operations** (0.04): a sharp, dense dark operations console with cyan signals and amber/red severity.
+- **Human Signals** (0.07): a dark security interface with mint and coral accents and direct, lightly playful language without becoming childish.
+- **Quiet Enterprise** (0.06): a lighter interface with calm tables, measured risk colors, and less motion.
 
 ### Chosen style: Human Signals
 
-- **Design Movement:** Editorial security console؛ معلومات كثيفة لكن مع hierarchy واضح ومساحات تنفس.
-- **Core Principles:** evidence first، action over decoration، readable under pressure، progressive disclosure.
-- **Color Philosophy:** ink/navy للأساس، mint للإشارة الآمنة، amber للتنبيه، coral للخطر، violet للتفاصيل التحليلية.
-- **Layout Paradigm:** sidebar ثابتة + content canvas بصفوف غير متناظرة؛ scanner workspace يأخذ المساحة الأكبر ويُحاط ببطاقات context.
-- **Signature Elements:** signal-line gradients، severity chips، code window with line focus.
-- **Interaction Philosophy:** كل نتيجة تقود إلى إجراء واضح: inspect, assign, patch, rescan, export.
-- **Animation:** انتقالات قصيرة 160–240ms، shimmer فقط أثناء التحميل، لا motion يعيق قراءة الأمن.
-- **Typography:** Inter/Manrope للواجهة، JetBrains Mono للكود والأرقام التقنية.
-- **Brand Essence:** “اجعل الأمان مفهومًا قبل أن يصبح عائقًا.” Personality: واضح، إنساني، يقظ.
-- **Brand Voice:** “الكود شغال. الأمان لسه بدّه كلمة.” و“لا نرمي إنذارًا؛ نعطيك الدليل والخطوة التالية.”
-- **Wordmark & Logo:** علامة signal/check داخل قوس patch، مع wordmark Tarmeem.
-- **Signature Brand Color:** `#62e6c4` mint signal.
+- **Design movement:** Editorial security console; information-dense but with clear hierarchy and breathing room.
+- **Core principles:** evidence first, action over decoration, readable under pressure, progressive disclosure.
+- **Color philosophy:** ink/navy foundation, mint for safe signals, amber for warnings, coral for risk, and violet for analytical detail.
+- **Layout paradigm:** fixed sidebar and content canvas with asymmetric rows; the scanner workspace receives the most space and is surrounded by context cards.
+- **Signature elements:** signal-line gradients, severity chips, and a code window with line focus.
+- **Interaction philosophy:** every result leads to a clear action: inspect, assign, patch, re-scan, or export.
+- **Animation:** short 160–240ms transitions; shimmer only during loading; no motion that interferes with security work.
+- **Typography:** Inter/Manrope for the interface and JetBrains Mono for code and technical numbers.
+- **Brand essence:** “Make security understandable before it becomes a blocker.” The personality is clear, human, and alert.
+- **Brand voice:** direct language that explains evidence and the next step without panic.
+- **Wordmark and logo:** a signal/check mark inside a patch bracket with the Tarmeem wordmark.
+- **Signature brand color:** `#62e6c4` mint signal.
 
 ## Product pages
 
-1. `/login` تسجيل دخول احترافي مع session state وpassword reset.
-2. `/signup` إنشاء حساب يفرض Gmail (`@gmail.com`) في النسخة الأولى، مع email verification contract.
-3. `/app` Overview/dashboard: risk posture، recent scans، projects، queue health.
-4. `/app/scan` scanner workspace بخيارات Python، JavaScript، TypeScript، IaC/Docker، مع editor، results، patch proposal، rescan.
-5. `/about` صفحة تعريفية ببطاقات المنتج، workflow، architecture، team/mission copy، وحركات gradient محسوبة.
+1. `/login`: professional sign-in with session state and password reset.
+2. `/signup`: account creation requiring Gmail (`@gmail.com`) in the first commercial release, with an email verification contract.
+3. `/app`: Overview dashboard with risk posture, recent scans, projects, and queue health.
+4. `/app/scan`: scanner workspace with Python, JavaScript, TypeScript, and IaC/Docker engines, editor, results, patch proposal, and re-scan flow.
+5. `/about`: product cards covering workflow, architecture, mission, and measured gradient transitions.
 
 ## Backend/API hardening
 
-- إضافة API session bootstrap endpoint للـ React.
-- توحيد error envelope وrequest ID في API v1.
-- فرض Gmail validation في registration مع unique normalized email.
-- جعل verification/reset يستخدم mail backend قابلًا للإنتاج؛ console backend فقط local.
-- تشديد password reset والـ CSRF/CORS/session cookie production settings.
-- إضافة scan input contract: filename/language/engine validation، الحجم، timeout، وidempotency.
-- إضافة IaC/Docker language detection وengine selection وpatch proposal contract.
-- توسيع قواعد IaC/Docker إلى مسار منظم قابل لإضافة taxonomy findings بدل regex scattered.
-- مراجعة tenancy لكل project/scan/finding/report/integration endpoint.
-- إضافة pagination/filter/sort وحدود واضحة للـ reports وfindings.
-- إضافة health/readiness/metrics وstructured audit events للعمليات الحساسة.
+- Add a session bootstrap endpoint for React.
+- Standardize the v1 API error envelope and request IDs.
+- Enforce Gmail validation during registration with normalized unique email handling.
+- Make verification and password reset use a production-capable mail backend; use the console backend only locally.
+- Harden password reset, CSRF, session cookies, security headers, and CORS/allowed origins.
+- Add a scan input contract covering filename, language, engine, size, timeout, and idempotency.
+- Add IaC/Docker language detection, engine selection, and patch proposal contracts.
+- Expand IaC/Docker rules through an organized taxonomy instead of scattered regexes.
+- Review tenant ownership for every project, scan, finding, report, and integration endpoint.
+- Add pagination, filtering, and sorting limits for reports and findings.
+- Provide health, readiness, metrics, and structured audit events for sensitive operations.
 
 ## Frontend implementation
 
-- إنشاء `frontend/` بـ React + TypeScript + Vite وReact Router.
-- إنشاء typed API client، auth context، route guards، query/loading/error states.
-- استخدام reusable components: AppShell, StatCard, FindingTable, CodeEditorPanel, EnginePicker, PatchDiff, EmptyState, Toast.
-- استبدال inline JavaScript/template monolith بواجهة React قابلة للاختبار.
-- إبقاء Django templates كـ compatibility shell أو redirect، لا كواجهة المنتج الجديدة.
-- إضافة `frontend/public/manus-routes.json` وتحديثه مع المسارات.
-- إضافة responsive behavior للهاتف والـ tablet، keyboard focus، reduced motion، وARIA labels.
+- Create `frontend/` with React, TypeScript, Vite, and React Router.
+- Use a typed API client, auth context, route guards, and query/loading/error states.
+- Build reusable components such as AppShell, StatCard, FindingTable, CodeEditorPanel, EnginePicker, PatchDiff, EmptyState, and Toast.
+- Replace the inline JavaScript/template monolith with a testable React interface.
+- Keep Django templates as a compatibility shell or redirect, not as the new product interface.
+- Add `frontend/public/manus-routes.json` and keep it synchronized with the routes.
+- Add responsive behavior for phone and tablet, keyboard focus, reduced motion, and ARIA labels.
 
 ## Naming policy
 
-لن تتم إعادة تسمية modules الداخلية إلى أسماء مزاحية عشوائية لأنها تكسر imports وmigrations وCI. بدل ذلك، ستستخدم الهوية الظاهرة والـ UI copy اسم **Tarmeem** مع لغة بشرية خفيفة، وتبقى أسماء الملفات التقنية صريحة مثل `syntax_validator.py`, `scan_jobs.py`, و`provider_oauth.py`.
+Internal modules will not be renamed to random jokes because that would break imports, migrations, and CI. The visible identity and UI copy use **Tarmeem** with clear, human language, while technical files retain explicit names such as `syntax_validator.py`, `scan_jobs.py`, and `provider_oauth.py`.
 
 ## Delivery stages
 
 1. Baseline and API contracts.
 2. Scanner engine expansion for IaC/Docker and patch proposals.
-3. React foundation and auth flows.
-4. Dashboard, scanner workspace, findings, projects, reports, About.
-5. Production configuration, Docker/static serving, email/OAuth configuration contracts.
-6. Full tests, typecheck, build, security checks, HTTP smoke tests, documentation.
-7. Deployment preparation; public URL requires a chosen hosting target, domain/HTTPS settings, Gmail/SMTP credentials, and owner approval for publication.
+3. React foundation and authentication flows.
+4. Dashboard, scanner workspace, findings, projects, reports, and About page.
+5. Production configuration, Docker/static serving, and email/OAuth configuration contracts.
+6. Full tests, typecheck, build, security checks, HTTP smoke tests, and documentation.
+7. Deployment preparation; a public URL requires a chosen hosting target, domain/HTTPS settings, Gmail/SMTP credentials, and owner approval for publication.
