@@ -145,6 +145,21 @@ class AssistantAPIView(APIView):
         })
 
 
+class SessionBootstrapAPIView(APIView):
+    """Return the minimal current-user/workspace contract needed by the SPA."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return Response({"authenticated": False, "user": None, "organization": None})
+        membership = Membership.objects.filter(user=request.user).select_related("organization").first()
+        return Response({
+            "authenticated": True,
+            "user": {"id": request.user.id, "username": request.user.username, "email": request.user.email},
+            "organization": ({"id": membership.organization_id, "name": membership.organization.name, "slug": membership.organization.slug} if membership else None),
+        })
+
+
 class VerifyEmailAPIView(APIView):
     permission_classes = [AllowAny]
     def post(self, request):

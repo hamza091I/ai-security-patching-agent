@@ -146,6 +146,30 @@ def summarize_findings(findings, duration_ms=None):
     return summary
 
 
+_SCAN_EXTENSIONS = {
+    ".py": "python", ".pyw": "python", ".js": "javascript", ".jsx": "javascript",
+    ".ts": "typescript", ".tsx": "typescript", ".tf": "iac-docker", ".tfvars": "iac-docker",
+    ".hcl": "iac-docker", ".yml": "iac-docker", ".yaml": "iac-docker", ".json": "iac-docker",
+}
+
+
+def _validate_scan_input(code, filename, requested_engine=None):
+    if not isinstance(code, str) or not code.strip():
+        return "Please provide code to scan."
+    if len(code.encode("utf-8")) > settings.MAX_SCAN_BYTES:
+        return f"The submitted file exceeds the {settings.MAX_SCAN_BYTES} byte scan limit."
+    safe_name = Path(str(filename or "")).name
+    if safe_name != str(filename or "") or safe_name in {"", ".", ".."}:
+        return "filename must be a simple file name, not a path."
+    extension = Path(safe_name).suffix.lower()
+    detected = "iac-docker" if safe_name.lower() in {"dockerfile", "containerfile"} else _SCAN_EXTENSIONS.get(extension)
+    if not detected:
+        return "Unsupported file extension. Use Python, JavaScript, TypeScript, Dockerfile, Terraform, or YAML/JSON IaC."
+    if requested_engine and requested_engine != detected:
+        return f"The selected engine '{requested_engine}' does not match this file ({detected})."
+    return None
+
+
 class ScanCodeAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -155,6 +179,14 @@ class ScanCodeAPIView(APIView):
             code = request.data.get("code", "") or request.POST.get("code", "")
             filename = request.data.get("filename", "sample.py")
             engines = request.data.get("engines")
+            selected_engine = request.data.get("engine")
+            if selected_engine:
+                engines = {"iac-docker": ["extended"], "python": ["ast", "bandit", "extended"], "javascript": ["javascript", "extended"], "typescript": ["javascript", "extended"]}.get(selected_engine)
+                if engines is None:
+                    return Response({"status": "error", "code": "invalid_engine", "message": "Unknown scan engine."}, status=400)
+            input_error = _validate_scan_input(code, filename, selected_engine)
+            if input_error:
+                return Response({"status": "error", "code": "invalid_scan_input", "message": input_error}, status=400)
             project = None
             project_id = request.data.get("project_id")
             if project_id:
@@ -164,15 +196,6 @@ class ScanCodeAPIView(APIView):
                 project = Project.objects.filter(id=project_id, organization=membership.organization).first()
                 if not project:
                     return Response({"status": "error", "message": "Project not found in your workspace."}, status=404)
-
-            if not isinstance(code, str) or not code.strip():
-                return Response(
-                    {
-                        "status": "error",
-                        "message": "Please provide code to scan.",
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
 
             result = full_security_scan(
                 code=code,

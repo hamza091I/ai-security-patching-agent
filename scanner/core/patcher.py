@@ -68,6 +68,10 @@ def validate_patch(original: str, patched: str, filename: str = "sample.py") -> 
         syntax_diagnostics = syntax_result.get("diagnostics", [])
         syntax_error = syntax_result.get("error")
 
+    elif lower.endswith((".tf", ".tfvars", ".hcl", ".yaml", ".yml", ".json")) or lower.rsplit("/", 1)[-1] in {"dockerfile", "containerfile"}:
+        syntax_valid = True
+        syntax_status = "not_applicable"
+        syntax_engine = "iac_policy_validator"
     else:
         syntax_status = "unsupported"
         syntax_error = "Unsupported file extension for syntax validation."
@@ -213,13 +217,41 @@ def _patch_javascript(patched: str, changes: list[dict]) -> str:
     return patched
 
 
+def _patch_iac(patched: str, filename: str, changes: list[dict]) -> str:
+    """Apply only low-risk textual IaC proposals; never execute or rewrite resources."""
+    lower = filename.lower()
+    patched, changed = _replace_once(patched, r"(?im)^(\s*)USER\s+root\s*$", r"\1USER app")
+    if changed:
+        _change(changes, "CWE-250", "Non-root container", "Replaced an explicit root Docker user with an application user; verify the image owns required paths.")
+    patched, changed = _replace_once(patched, r"(?im)^(\s*privileged\s*:\s*)true\s*$", r"\1false")
+    if changed:
+        _change(changes, "CWE-250", "Privileged container", "Disabled privileged mode; review required capabilities before deployment.")
+    patched, changed = _replace_once(patched, r"(?im)^(\s*network_mode\s*:\s*)host\s*$", r"\1bridge")
+    if changed:
+        _change(changes, "CWE-284", "Host network exposure", "Moved the container to an isolated bridge network; verify service discovery and required ports.")
+    patched, changed = _replace_once(patched, r"(?im)^(\s*hostNetwork\s*:\s*)true\s*$", r"\1false")
+    if changed:
+        _change(changes, "CWE-284", "Kubernetes host network", "Disabled host networking; verify the workload does not require node-local networking.")
+    patched, changed = _replace_once(patched, r"(?im)^(\s*runAsNonRoot\s*:\s*)false\s*$", r"\1true")
+    if changed:
+        _change(changes, "CWE-250", "Kubernetes non-root policy", "Enabled runAsNonRoot; set a compatible non-zero user for the image.")
+    if re.search(r"(?i)0\.0\.0\.0/0|::/0", patched):
+        _change(changes, "CWE-284", "Public ingress", "Marked public CIDR access for manual restriction; the safe network range depends on your architecture.")
+    if re.search(r"(?i)password|token|secret|api[_-]?key", patched) and re.search(r"(?i)[:=]\s*['\"][^'\"]{8,}['\"]", patched):
+        _change(changes, "CWE-798", "Hardcoded infrastructure secret", "Marked a literal secret for migration to a secret manager; no automatic replacement was applied.")
+    return patched
+
+
 def propose_patch(code: str, filename: str = "sample.py") -> dict:
     """Return a concrete, validated proposal for all recognized findings."""
     changes: list[dict] = []
     lower = filename.lower()
     language = "typescript" if lower.endswith((".ts", ".tsx")) else "javascript" if lower.endswith((".js", ".jsx")) else "python"
+    is_iac = lower.endswith((".tf", ".tfvars", ".hcl", ".yaml", ".yml", ".json")) or lower.rsplit("/", 1)[-1] in {"dockerfile", "containerfile"}
     patched = code
-    if language == "python":
+    if is_iac:
+        patched = _patch_iac(patched, filename, changes)
+    elif language == "python":
         patched = _patch_python(patched, changes)
     elif language in {"javascript", "typescript"}:
         patched = _patch_javascript(patched, changes)

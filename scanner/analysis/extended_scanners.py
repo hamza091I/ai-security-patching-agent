@@ -5,6 +5,7 @@ External production scanners can be plugged in behind the same functions.
 """
 import re
 from scanner.contracts import normalize_finding
+from scanner.analysis.iac_scanner import scan_iac_docker
 
 
 def _finding(cwe, rule, message, line, severity="MEDIUM", recommendation="Review this finding.", language="text"):
@@ -34,10 +35,11 @@ def scan_dependencies(code, filename=""):
 
 
 def scan_iac(code, filename=""):
-    findings = []
+    findings = scan_iac_docker(code, filename)
     for number, line in enumerate(code.splitlines(), 1):
         if re.search(r"(?i)(privileged:\s*true|0\.0\.0\.0/0|publicly_accessible:\s*true)", line):
-            findings.append(_finding("CWE-284", "insecure-infrastructure", "Infrastructure configuration exposes a privileged or public resource.", number, "HIGH", "Restrict the resource to least privilege and private networks."))
+            if not any(item.get("line_start") == number and item.get("cwe_id") == "CWE-284" for item in findings):
+                findings.append(_finding("CWE-284", "insecure-infrastructure", "Infrastructure configuration exposes a privileged or public resource.", number, "HIGH", "Restrict the resource to least privilege and private networks."))
     return findings
 
 

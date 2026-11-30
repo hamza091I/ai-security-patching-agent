@@ -4,7 +4,7 @@ from .views import (APIKeyListCreateAPIView, APIKeyRevokeAPIView, CompareAPIView
                     ScanJobDetailAPIView, ScanJobListCreateAPIView,
                     ScanCodeAPIView, frontend_app_view, health_view, home_view, login_view, logout_view, metrics_view,
                     readiness_view, register_view, RepositoryWebhookAPIView)
-from .saas_api import APIKeyRotateAPIView, AssistantAPIView, OpenAPISchemaAPIView, PasswordResetConfirmAPIView, PasswordResetRequestAPIView, TeamAPIView, UsageAPIView, VerifyEmailAPIView
+from .saas_api import APIKeyRotateAPIView, AssistantAPIView, OpenAPISchemaAPIView, PasswordResetConfirmAPIView, PasswordResetRequestAPIView, SessionBootstrapAPIView, TeamAPIView, UsageAPIView, VerifyEmailAPIView
 
 urlpatterns = [
     path('', home_view, name='index'),
@@ -21,6 +21,7 @@ urlpatterns = [
     path('metrics/', metrics_view, name='metrics'),
     path('api/openapi.json', OpenAPISchemaAPIView.as_view(), name='openapi_schema'),
     path('api/v1/auth/verify-email/', VerifyEmailAPIView.as_view(), name='verify_email'),
+    path('api/v1/auth/session/', SessionBootstrapAPIView.as_view(), name='auth_session'),
     path('api/v1/auth/password-reset/', PasswordResetRequestAPIView.as_view(), name='password_reset_request'),
     path('api/v1/auth/password-reset/confirm/', PasswordResetConfirmAPIView.as_view(), name='password_reset_confirm'),
     path('api/scan/', ScanCodeAPIView.as_view(), name='api_scan'),
