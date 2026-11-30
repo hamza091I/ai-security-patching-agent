@@ -80,7 +80,7 @@ def summarize_findings(findings, jobs=None, failed_jobs=0):
     }
 
 
-def build_sarif(findings, tool_name="AI Security Patching Agent"):
+def build_sarif(findings, tool_name="Tarmeem Security Scanner"):
     rules = {}
     results = []
     for finding in findings:
@@ -135,7 +135,7 @@ def build_comment(event, summary, findings, dashboard_url=""):
     if summary["failed_jobs"]:
         verdict = "incomplete — one or more files could not be scanned"
     lines = [
-        f"## {icon} AI Security Patching Agent — {verdict}",
+        f"## {icon} Tarmeem Security Scanner — {verdict}",
         "",
         f"**Event:** {event.event_type} · **Ref:** `{normalize_ref(event.ref) or 'unknown'}`"
         + (f" · **Commit:** `{event.commit_sha[:12]}`" if event.commit_sha else ""),
@@ -163,7 +163,7 @@ def build_comment(event, summary, findings, dashboard_url=""):
             "in branch protection to block merging until the findings are fixed.",
         ]
     if dashboard_url:
-        lines += ["", f"[Open the Sentinel AI dashboard]({dashboard_url})"]
+        lines += ["", f"[Open the Tarmeem dashboard]({dashboard_url})"]
     lines += ["", "_This comment is generated automatically. Patches are proposals that require human review._"]
     return "\n".join(lines)
 
