@@ -2,12 +2,17 @@ from django.urls import path
 from .views import (APIKeyListCreateAPIView, APIKeyRevokeAPIView, CompareAPIView, EvaluationSummaryAPIView,
                     FindingListUpdateAPIView, HistoryAPIView, IntegrationListCreateAPIView, IntegrationOAuthStartAPIView, IntegrationOAuthCallbackAPIView, IntegrationRepositoriesAPIView, IntegrationBranchesAPIView, IntegrationSyncAPIView, IntegrationEventsAPIView, IntegrationEventPublishAPIView, ProjectListCreateAPIView, ReportExportAPIView,
                     ScanJobDetailAPIView, ScanJobListCreateAPIView,
-                    ScanCodeAPIView, health_view, home_view, login_view, logout_view, metrics_view,
+                    ScanCodeAPIView, frontend_app_view, health_view, home_view, login_view, logout_view, metrics_view,
                     readiness_view, register_view, RepositoryWebhookAPIView)
 from .saas_api import APIKeyRotateAPIView, AssistantAPIView, OpenAPISchemaAPIView, PasswordResetConfirmAPIView, PasswordResetRequestAPIView, TeamAPIView, UsageAPIView, VerifyEmailAPIView
 
 urlpatterns = [
     path('', home_view, name='index'),
+    path('login', frontend_app_view, name='frontend_login'),
+    path('signup', frontend_app_view, name='frontend_signup'),
+    path('app', frontend_app_view, name='frontend_app'),
+    path('app/scan', frontend_app_view, name='frontend_scan'),
+    path('about', frontend_app_view, name='frontend_about'),
     path('login/', login_view, name='login'),
     path('register/', register_view, name='register'),
     path('logout/', logout_view, name='logout'),

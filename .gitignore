@@ -8,3 +8,4 @@ __pycache__/
 chroma_db/
 chroma_db_storage/
 node_modules/
+frontend/dist/

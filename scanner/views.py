@@ -19,6 +19,7 @@ from django.utils.text import slugify
 from django.core import signing
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.middleware.csrf import get_token
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -39,7 +40,16 @@ from scanner.services.token_crypto import decrypt_token
 
 
 def health_view(request):
-    return JsonResponse({"status": "ok", "service": "ai-security-patching-agent"})
+    return JsonResponse({"status": "ok", "service": "tarmeem"})
+
+
+def frontend_app_view(request):
+    """Serve the same-origin React shell when the production bundle exists."""
+    get_token(request)
+    index_path = settings.BASE_DIR / "frontend" / "dist" / "index.html"
+    if index_path.exists():
+        return HttpResponse(index_path.read_text(encoding="utf-8"), content_type="text/html")
+    return render(request, "scanner/index.html")
 
 
 def readiness_view(request):
@@ -63,7 +73,7 @@ def metrics_view(request):
 
 @login_required(login_url="/login/")
 def home_view(request):
-    return render(request, "scanner/index.html")
+    return frontend_app_view(request)
 
 
 def _save_scan(user, code, patched, findings, project=None):
@@ -923,6 +933,13 @@ def register_view(request):
                     ),
                     "register_mode": True,
                 },
+            )
+
+        if settings.REQUIRE_GMAIL_SIGNUP and not email.lower().endswith("@gmail.com"):
+            return render(
+                request,
+                "scanner/login.html",
+                {"error": "A Gmail address is required for registration.", "register_mode": True},
             )
 
         if User.objects.filter(username=username).exists():

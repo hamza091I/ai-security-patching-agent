@@ -1,6 +1,18 @@
-# AI Security Patching Agent
+# Tarmeem
 
-A Django security scanning baseline with a normalized finding contract, Python AST and Bandit engines, JavaScript/TypeScript rules, optional Ollama provider, conservative patch proposals, benchmark evaluation, compare API, and scan history.
+A product-facing security platform with a Django API, a React + TypeScript frontend, Python AST and Bandit engines, JavaScript/TypeScript rules, IaC/Docker analysis, conservative patch proposals, benchmark evaluation, and durable scan history.
+
+The React application lives in `frontend/` and is served same-origin by Django after the Docker build. Its primary routes are `/login`, `/signup`, `/app`, `/app/scan`, and `/about`.
+
+```bash
+cd frontend
+npm install
+npm run dev
+npm run typecheck
+npm run build
+```
+
+`render.yaml` describes the recommended external deployment topology: a public Docker web service, a scan worker, managed Postgres, and a Redis-compatible Key Value queue. SMTP and OAuth values remain dashboard secrets. The provider decision and official references are recorded in [`docs/HOSTING_RESEARCH.md`](docs/HOSTING_RESEARCH.md).
 
 ## Run
 
