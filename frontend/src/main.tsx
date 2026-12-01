@@ -1,72 +1,39 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Check, ChevronRight, CircleAlert, Code2, FileCode2, Gauge, GitBranch, LockKeyhole, Menu, ScanSearch, ShieldCheck, Sparkles, X } from 'lucide-react'
-import './styles.css'
+import { BrowserRouter } from 'react-router'
+import { QueryClientProvider } from '@tanstack/react-query'
+// Self-hosted fonts, only the weights we use (no third-party font requests).
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource/ibm-plex-sans/latin-400.css'
+import '@fontsource/ibm-plex-sans/latin-500.css'
+import '@fontsource/ibm-plex-sans/latin-600.css'
+import '@fontsource/jetbrains-mono/latin-400.css'
+import './styles/tokens.css'
+import './styles/base.css'
+import './styles/controls.css'
+import './styles/layout.css'
+import './styles/pages.css'
+import { App } from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { ToastProvider } from './components/ui/Toast'
+import { queryClient } from './data/queryClient'
+import { startRum } from './data/rum'
 
-type Engine = 'python' | 'javascript' | 'typescript' | 'iac-docker'
-const api = async (path: string, init?: RequestInit) => {
-  const response = await fetch(path, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) }, ...init })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.detail || 'Something went sideways. Try again.')
-  return data
-}
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <BrowserRouter><App /></BrowserRouter>
+        </ToastProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  </StrictMode>,
+)
 
-function Brand() { return <Link className="brand" to="/app"><span className="brand-mark"><ShieldCheck size={19} /></span><span>Tarmeem<small>security, repaired</small></span></Link> }
-function Protected({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<'loading' | 'authenticated' | 'anonymous'>('loading')
-  useEffect(() => { fetch('/api/v1/auth/session/', { credentials: 'include' }).then((response) => response.json()).then((data) => setState(data.authenticated ? 'authenticated' : 'anonymous')).catch(() => setState('anonymous')) }, [])
-  if (state === 'loading') return <div className="auth-loading"><span className="spinner"/> Checking workspace session…</div>
-  return state === 'authenticated' ? <>{children}</> : <Navigate to="/login" replace />
-}
-function PublicNav() { return <header className="public-nav"><Brand /><nav><Link to="/about">Why Tarmeem</Link><Link className="button button-ghost" to="/login">Sign in</Link><Link className="button button-primary" to="/signup">Create account <ArrowRight size={16}/></Link></nav></header> }
-function PublicFrame({ children }: { children: React.ReactNode }) { return <div className="public-frame"><PublicNav/><main>{children}</main><footer>Tarmeem · Built for teams that want evidence, not panic.</footer></div> }
-function csrfToken() { return document.cookie.split('; ').find((item) => item.startsWith('csrftoken='))?.split('=')[1] || '' }
-function AuthCard({ mode }: { mode: 'login' | 'signup' }) { const navigate = useNavigate(); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [resetSent, setResetSent] = useState(false); const [busy, setBusy] = useState(false)
-  const submit = async (e: React.FormEvent) => { e.preventDefault(); setError(''); if (mode === 'signup' && !email.toLowerCase().endsWith('@gmail.com')) { setError('Use a Gmail address for the first Tarmeem workspace.'); return } setBusy(true); try { const body = new URLSearchParams({ username: email, email, password }); const response = await fetch(mode === 'login' ? '/login/' : '/register/', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken() }, body }); if (!response.ok || new URL(response.url).pathname !== '/') throw new Error('auth'); navigate('/app') } catch { setError('We could not complete that request. Check your details and try again.') } finally { setBusy(false) } }
-  const requestReset = async () => { setError(''); setResetSent(false); try { await api('/api/v1/auth/password-reset/', { method: 'POST', body: JSON.stringify({ email }) }); setResetSent(true) } catch { setError('Enter a valid email and try again.') } }
-  return <PublicFrame><section className="auth-layout"><div className="auth-copy"><span className="eyebrow"><Sparkles size={14}/> Quietly serious security</span><h1>{mode === 'login' ? 'Good to see you again.' : 'Make security less dramatic.'}</h1><p>Tarmeem turns findings into evidence, next steps, and reviewable fixes your team can trust.</p><div className="proof-list"><span><Check size={15}/> Conservative patch proposals</span><span><Check size={15}/> Python, JS, TS, IaC and Docker</span><span><Check size={15}/> Tenant-aware team workspaces</span></div></div><form className="auth-card" onSubmit={submit}><div><p className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Start a workspace'}</p><h2>{mode === 'login' ? 'Sign in to Tarmeem' : 'Create your account'}</h2></div><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@gmail.com" /></label><label>Password<input type="password" required minLength={10} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters" /></label>{error && <div className="form-error"><CircleAlert size={16}/>{error}</div>}{resetSent && <div className="form-success"><Check size={16}/> If that email exists, reset instructions were sent.</div>}<button className="button button-primary button-wide" disabled={busy}>{busy ? 'One second…' : mode === 'login' ? 'Sign in' : 'Create workspace'} <ArrowRight size={17}/></button>{mode === 'login' && <button type="button" className="text-button" onClick={requestReset}>Forgot password?</button>}<p className="form-switch">{mode === 'login' ? <>New here? <Link to="/signup">Create an account</Link></> : <>Already have an account? <Link to="/login">Sign in</Link></>}</p></form></section></PublicFrame> }
-function AppShell({ children }: { children: React.ReactNode }) { const [open, setOpen] = useState(false); return <div className="app-shell"><aside className={open ? 'sidebar open' : 'sidebar'}><Brand/><button className="mobile-close" onClick={()=>setOpen(false)}><X/></button><nav className="side-nav"><p className="nav-label">Workspace</p><Link to="/app" onClick={()=>setOpen(false)}><Gauge size={17}/> Overview</Link><Link to="/app/scan" onClick={()=>setOpen(false)}><ScanSearch size={17}/> Scanner <span className="nav-dot"/></Link><Link to="/about" onClick={()=>setOpen(false)}><Sparkles size={17}/> About Tarmeem</Link><p className="nav-label">Account</p><button onClick={()=>setOpen(false)}><LockKeyhole size={17}/> Settings</button></nav><div className="sidebar-bottom"><div className="avatar">T</div><div><strong>Tarmeem workspace</strong><small>Workspace member</small></div></div></aside><main className="app-main"><header className="app-topbar"><button className="mobile-menu" onClick={()=>setOpen(true)}><Menu/></button><div><span className="crumb">Workspace <ChevronRight size={14}/> {useLocation().pathname.includes('scan') ? 'Scanner' : 'Overview'}</span></div><div className="top-actions"><span className="status-pill"><span/> Systems nominal</span><div className="avatar">T</div></div></header>{children}</main></div> }
-function ResetPassword() {
-  const [params] = useSearchParams(); const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState(''); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); setError(''); setMessage(''); if (password !== confirm) { setError('Passwords do not match.'); return } setBusy(true); try { await api('/api/v1/auth/password-reset/confirm/', {method:'POST', body: JSON.stringify({user_id: params.get('user_id'), token: params.get('token'), password})}); setMessage('Password updated. You can sign in now.'); setPassword(''); setConfirm('') } catch { setError('This reset link is invalid or expired. Request a new one from sign in.') } finally { setBusy(false) } }
-  return <PublicFrame><section className="auth-layout"><div className="auth-copy"><span className="eyebrow"><LockKeyhole size={14}/> Account recovery</span><h1>Choose a better password.</h1><p>Use a long, unique password. Tarmeem will never ask you to share it with the team.</p></div><form className="auth-card" onSubmit={submit}><p className="eyebrow">Secure reset</p><h2>Set a new password</h2><label>New password<input type="password" required minLength={10} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" /></label><label>Confirm password<input type="password" required minLength={10} value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" /></label>{error && <div className="form-error"><CircleAlert size={16}/>{error}</div>}{message && <div className="form-success"><Check size={16}/>{message}</div>}<button className="button button-primary button-wide" disabled={busy}>{busy ? 'Updating…' : 'Update password'} <ArrowRight size={17}/></button><p className="form-switch"><Link to="/login">Return to sign in</Link></p></form></section></PublicFrame>
-}
-function Dashboard() {
-  const [overview, setOverview] = useState<any>(null)
-  const [error, setError] = useState('')
-  useEffect(() => { api('/api/v1/overview/').then(setOverview).catch(() => setError('We could not load the latest workspace signals.')) }, [])
-  const stats = overview?.stats || {open_findings: 0, critical_findings: 0, scans: 0, projects: 0, queued_jobs: 0}
-  const recent = overview?.recent_scans || []
-  return <AppShell><div className="page"><div className="page-heading"><div><p className="eyebrow">Workspace overview</p><h1>Security posture, without the theatre.</h1><p className="muted">{overview?.workspace?.name || 'Your workspace'} · live signals from your scans and review queue.</p></div><Link to="/app/scan" className="button button-primary"><ScanSearch size={17}/> Run a scan</Link></div>{error && <div className="form-error scan-error"><CircleAlert size={16}/>{error}</div>}<section className="stats"><Stat label="Open findings" value={String(stats.open_findings)} delta={`${stats.critical_findings} critical`} tone="coral" icon={<CircleAlert/>}/><Stat label="Projects" value={String(stats.projects)} delta={overview?.workspace?.plan || 'Workspace'} tone="mint" icon={<GitBranch/>}/><Stat label="Completed scans" value={String(stats.scans)} delta={stats.queued_jobs ? `${stats.queued_jobs} in queue` : 'Queue clear'} tone="violet" icon={<ScanSearch/>}/><Stat label="Critical risk" value={String(stats.critical_findings)} delta={stats.critical_findings ? 'Review required' : 'No critical findings'} tone="amber" icon={<ShieldCheck/>}/></section><section className="dashboard-grid"><div className="panel posture"><div className="panel-head"><div><span className="eyebrow">Signal summary</span><h2>{stats.open_findings ? 'A few things need a human look.' : 'Nothing is asking for attention.'}</h2></div><span className="score-ring">{stats.open_findings ? '!' : '✓'}</span></div><div className="bar-row"><span>Critical</span><div><i style={{width: stats.open_findings ? `${Math.min(100, stats.critical_findings * 20)}%` : '0%',background:'#ff766f'}}/></div><b>{stats.critical_findings}</b></div><div className="bar-row"><span>Open</span><div><i style={{width: stats.open_findings ? `${Math.min(100, stats.open_findings * 8)}%` : '0%',background:'#928aff'}}/></div><b>{stats.open_findings}</b></div><p className="panel-note">These numbers come from the current workspace, not a sample dashboard. <Link to="/app/scan">Inspect a file →</Link></p></div><div className="panel recent"><div className="panel-head"><div><span className="eyebrow">Recent scans</span><h2>{recent.length ? 'Latest activity' : 'Ready when you are'}</h2></div><Link className="icon-button" to="/app/scan"><ArrowRight size={17}/></Link></div>{recent.length ? recent.map((scan:any) => <Activity key={scan.id} title={`Scan #${scan.id}`} meta={`${scan.status} · ${new Date(scan.created_at).toLocaleString()}`} status={`${scan.finding_count} findings`} clean={!scan.is_vulnerable}/>) : <p className="panel-note">Run your first scan to create evidence for this workspace.</p>}</div></section></div></AppShell>
-}
-function Stat({label,value,delta,tone,icon}:{label:string,value:string,delta:string,tone:string,icon:React.ReactNode}) { return <div className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><span>{label}</span><strong>{value}</strong><small>{delta}</small></div> }
-function Activity({title,meta,status,clean}:{title:string,meta:string,status:string,clean?:boolean}) { return <div className="activity"><div className="activity-icon">{clean ? <Check size={17}/> : <Code2 size={17}/>}</div><div><strong>{title}</strong><small>{meta}</small></div><span className={clean ? 'clean-tag' : 'finding-tag'}>{status}</span></div> }
-function Scanner() {
-  const [engine, setEngine] = useState<Engine>('python')
-  const [code, setCode] = useState('def get_user(db, user_id):\n    return db.execute("SELECT * FROM users WHERE id = " + user_id)')
-  const [result, setResult] = useState<any>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const engines: {id:Engine;label:string;desc:string;icon:React.ReactNode;extension:string}[] = [
-    {id:'python',label:'Python',desc:'AST + Bandit',icon:<FileCode2/>,extension:'py'},
-    {id:'javascript',label:'JavaScript',desc:'Parser-backed rules',icon:<Code2/>,extension:'js'},
-    {id:'typescript',label:'TypeScript',desc:'Compiler validation',icon:<Code2/>,extension:'ts'},
-    {id:'iac-docker',label:'IaC / Docker',desc:'Config hardening',icon:<GitBranch/>,extension:'yaml'},
-  ]
-  const active = engines.find(item => item.id === engine)!
-  const runScan = async () => {
-    setBusy(true); setError(''); setResult(null)
-    try {
-      const data = await api('/api/v1/scan/', {method:'POST', body: JSON.stringify({code, filename:`sample.${active.extension}`, engine})})
-      setResult(data)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Scan failed. Try again.') }
-    finally { setBusy(false) }
-  }
-  const findings = result?.vulnerabilities || []
-  return <AppShell><div className="page scanner-page"><div className="page-heading"><div><p className="eyebrow">Scanner workspace</p><h1>Show me the risky bit.</h1><p className="muted">Choose an engine, paste a file, and get a reviewable patch proposal.</p></div><span className="status-pill"><span/> Safe preview</span></div><div className="engine-picker">{engines.map(item=><button key={item.id} className={engine===item.id?'engine active':'engine'} onClick={()=>{setEngine(item.id);setResult(null)}}>{item.icon}<span><strong>{item.label}</strong><small>{item.desc}</small></span>{engine===item.id && <Check className="engine-check" size={16}/>}</button>)}</div><section className="scanner-workspace"><div className="code-panel"><div className="code-toolbar"><span><span className="traffic red"/><span className="traffic amber"/><span className="traffic green"/></span><span className="file-name">sample.{active.extension}</span><button className="button button-small" type="button">Paste code</button></div><textarea value={code} onChange={e=>setCode(e.target.value)} spellCheck={false}/><div className="code-footer"><span>UTF-8 · {code.split('\n').length} lines</span><span>Never executed</span></div></div><div className="scan-side"><div className="side-card"><span className="eyebrow">Scan contract</span><h3>Evidence first.</h3><p>Tarmeem reads the file as data. It does not execute your code or apply fixes automatically.</p><div className="mini-check"><Check size={15}/> Syntax validation</div><div className="mini-check"><Check size={15}/> CWE mapping</div><div className="mini-check"><Check size={15}/> Conservative proposal</div></div><button className="button button-primary button-wide" disabled={busy} onClick={runScan}><ScanSearch size={17}/> {busy ? 'Analyzing…' : `Analyze ${active.label}`}</button></div></section>{error && <div className="form-error scan-error"><CircleAlert size={16}/>{error}</div>}{result && <section className="results-panel"><div className="result-title"><div><span className="eyebrow">Scan complete</span><h2>{findings.length} finding{findings.length === 1 ? '' : 's'} worth your attention.</h2></div><span className={findings.length ? 'finding-tag' : 'clean-tag'}>{findings.length ? 'Review required' : 'Clean scan'}</span></div>{findings.map((finding:any, index:number)=><div className="finding" key={`${finding.cwe_id}-${finding.line_start}-${index}`}><div className="finding-number">{String(index+1).padStart(2,'0')}</div><div><h3>{finding.message}</h3><p>{finding.recommendation}</p><div className="finding-meta"><span>{finding.cwe_id}</span><span>Line {finding.line_start || finding.line || '—'}</span><span>{finding.severity} severity</span></div></div></div>)}{result.patch?.changes?.length > 0 && <div className="proposal"><span className="eyebrow">Patch proposal</span><p>{result.patch.changes.map((change:any) => change.description).join(' ')}</p><pre>{result.patch.patched_code}</pre></div>}</section>}</div></AppShell>
-}
-
-function About() { return <PublicFrame><section className="about-hero"><span className="eyebrow"><Sparkles size={14}/> The calmer security console</span><h1>Fix the thing.<br/><em>Understand why.</em></h1><p>Tarmeem gives engineering teams a shared language for code risk: clear evidence, useful context, and patches a human can review.</p><Link to="/signup" className="button button-primary">Try the workspace <ArrowRight size={17}/></Link></section><section className="about-cards"><div className="about-card accent"><span>01</span><h3>Scan without the theatre</h3><p>Python, JavaScript, TypeScript, IaC and Docker rules that explain the signal instead of shouting at you.</p></div><div className="about-card"><span>02</span><h3>Proposals, not magic</h3><p>Every suggested change includes evidence and asks for review. Your code stays yours.</p></div><div className="about-card"><span>03</span><h3>Built for the team</h3><p>Organizations, projects, API keys, reports, webhooks and durable scan jobs from day one.</p></div></section></PublicFrame> }
-function App() { return <Routes><Route path="/login" element={<AuthCard mode="login"/>}/><Route path="/signup" element={<AuthCard mode="signup"/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/about" element={<About/>}/><Route path="/app" element={<Protected><Dashboard/></Protected>}/><Route path="/app/scan" element={<Protected><Scanner/></Protected>}/><Route path="*" element={<Navigate to="/login" replace/>}/></Routes> }
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>)
+// Start real user monitoring after the page has fully loaded and the browser is idle,
+// so its download never competes with what the user is waiting for.
+const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500))
+const later = () => idle(() => { startRum() }, { timeout: 5000 })
+if (document.readyState === 'complete') later()
+else window.addEventListener('load', later, { once: true })

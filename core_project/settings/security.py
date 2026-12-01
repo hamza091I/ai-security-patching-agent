@@ -10,7 +10,7 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if not (DEBUG or TESTING):
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
-    SECRET_KEY = "dev-only-not-a-secret"
+    SECRET_KEY = "dev-only-not-a-secret"  # noqa: S105 (refused outside DEBUG/tests above)
 if not (DEBUG or TESTING) and len(SECRET_KEY) < 40:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is too short. Use 50+ random characters.")
 

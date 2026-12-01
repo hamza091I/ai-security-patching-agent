@@ -8,12 +8,18 @@ from scanner.analysis.extended_scanners import scan_extended
 from scanner.rules.registry import filter_findings
 
 def _dedupe(items):
-    out, seen = [], set()
+    """Merge findings for the same CWE on the same line, remembering every engine that saw it."""
+    out, seen = [], {}
     for finding in items:
         key = (finding.get("cwe_id"), finding.get("line_start"), finding.get("line_end"), finding.get("language"))
-        if key not in seen:
-            seen.add(key)
-            out.append(finding)
+        engine = finding.get("engine")
+        if key in seen:
+            if engine and engine not in seen[key]["detected_by"]:
+                seen[key]["detected_by"].append(engine)
+            continue
+        finding["detected_by"] = [engine] if engine else []
+        seen[key] = finding
+        out.append(finding)
     return out
 
 def full_security_scan(code, filename="sample.py", engines=None):

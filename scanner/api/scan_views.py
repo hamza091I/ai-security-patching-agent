@@ -59,7 +59,7 @@ class ScanView(APIView):
             "status": "success", "scan_id": scan.id, "language": outcome["language"],
             "is_vulnerable": bool(outcome["findings"]), "vulnerabilities": outcome["findings"],
             "patched_code": outcome["patch"]["patched_code"], "patch": outcome["patch"],
-            "engines": outcome["engines"], "summary": outcome["summary"],
+            "engines": outcome["engine_hits"], "raw_engine_counts": outcome["engines"], "summary": outcome["summary"],
             "rag": knowledge_matches(outcome["findings"]),
             "llm_advisory": ai_advisory(data["code"], outcome, wanted=request.data.get("use_llm") is True),
             "project": {"id": project.id, "slug": project.slug} if project else None,

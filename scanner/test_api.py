@@ -34,6 +34,7 @@ class ScanApiTests(TestCase):
         self.assertEqual(response.data["summary"]["total_findings"], len(response.data["vulnerabilities"]))
         for finding in response.data["vulnerabilities"]:
             self.assertIn(finding["engine"], {"ast", "bandit", "extended", "catalog"})
+            self.assertIn(finding["engine"], finding["detected_by"])
             self.assertIn(finding["fix"]["kind"], {"exact", "pattern", "advice"})
         eval_fix = next(f["fix"] for f in response.data["vulnerabilities"] if f["cwe_id"] == "CWE-95")
         self.assertEqual(eval_fix["kind"], "exact")
@@ -109,8 +110,8 @@ class ScanApiTests(TestCase):
         self.assertEqual(len(overview.data["trend"]), 14)
         engines = self.client.get("/api/v1/engines/").data
         self.assertGreater(engines["total_rules"], 100)
-        ast = next(e for e in engines["engines"] if e["id"] == "ast")
-        self.assertGreaterEqual(ast["findings"], 1)
+        for name in ("ast", "bandit"):  # both saw the eval; both get credit
+            self.assertGreaterEqual(next(e for e in engines["engines"] if e["id"] == name)["findings"], 1)
         sarif = self.client.get("/api/v1/reports/export/?type=sarif")
         self.assertIn("CWE-95", b"".join(sarif.streaming_content).decode())
         csv = self.client.get("/api/v1/reports/export/?type=csv")

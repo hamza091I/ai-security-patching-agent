@@ -77,7 +77,7 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
-        if TESTING else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        if TESTING else "whitenoise.storage.CompressedStaticFilesStorage",  # Vite already hashes names
     },
 }
 # Vite already puts a content hash in every asset name, so browsers and the

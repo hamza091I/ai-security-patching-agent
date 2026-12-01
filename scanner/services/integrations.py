@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import IntegrityError
 from django.utils.text import slugify
 
-from scanner.models import AuditLog, Project, RepositoryEvent, RepositoryIntegration
+from scanner.models import AuditLog, Project, RepositoryEvent
 from scanner.services.provider_clients import normalize_ref
 
 

@@ -6,6 +6,7 @@ patched code (a regression check) and records who decided.
 from django.http import StreamingHttpResponse
 from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -105,9 +106,19 @@ class ReviewDecisionView(APIView):
                          "apply_allowed": item.status == "APPROVED" and item.regression_passed is True})
 
 
+class EventStreamRenderer(BaseRenderer):
+    """Lets the browser ask for text/event-stream without DRF answering 406."""
+    media_type = "text/event-stream"
+    format = "sse"
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        return data
+
+
 class ExplainFindingView(APIView):
     """Streams a plain-words explanation as Server-Sent Events."""
     permission_classes = [IsAuthenticated]
+    renderer_classes = [JSONRenderer, EventStreamRenderer]
     throttle_scope = "assistant"
 
     def get(self, request, finding_id):

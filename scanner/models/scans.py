@@ -1,5 +1,7 @@
 """Scans, the findings they produce, and queued scan jobs."""
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 
 from .soft_delete import SoftDeleteModel
@@ -40,6 +42,7 @@ class VulnerabilityReport(models.Model):
     cwe_id = models.CharField(max_length=20)
     vulnerability_type = models.CharField(max_length=100)
     engine = models.CharField(max_length=20, blank=True, db_index=True)
+    detected_by = ArrayField(models.CharField(max_length=20), default=list, blank=True)  # every engine that saw it
     rule_id = models.CharField(max_length=120, blank=True)
     language = models.CharField(max_length=20, blank=True)
     severity = models.CharField(max_length=10, choices=SEVERITY_CHOICES, default="HIGH")
@@ -56,6 +59,7 @@ class VulnerabilityReport(models.Model):
             models.Index(fields=["organization", "status", "severity"], name="finding_org_status_sev"),
             models.Index(fields=["organization", "-updated_at"], name="finding_org_updated"),
             models.Index(fields=["organization", "engine"], name="finding_org_engine"),
+            GinIndex(fields=["detected_by"], name="finding_detected_by_gin"),
         ]
 
     def __str__(self):

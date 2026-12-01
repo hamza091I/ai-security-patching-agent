@@ -1,0 +1,49 @@
+# After CI passes on main: deploy to Render, smoke-test it, roll back if it's broken.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      API_KEY: ${{ secrets.RENDER_API_KEY }}
+      SERVICE: ${{ secrets.RENDER_SERVICE_ID }}
+      SITE: ${{ vars.PUBLIC_URL }}
+    steps:
+      - name: Skip when deployment isn't configured yet
+        if: env.HOOK == ''
+        run: echo "Add RENDER_DEPLOY_HOOK_URL (secret) and PUBLIC_URL (variable) to enable deploys."
+      - name: Remember the deploy that's live now (for rollback)
+        if: env.HOOK != '' && env.API_KEY != ''
+        run: |
+          curl -fsS -H "Authorization: Bearer $API_KEY" "https://api.render.com/v1/services/$SERVICE/deploys?limit=5" \
+            | jq -r '[.[] | select(.deploy.status=="live")][0].deploy.id' > previous_deploy.txt
+          echo "previous: $(cat previous_deploy.txt)"
+      - name: Deploy
+        if: env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK" --max-time 30
+      - name: Smoke test (retries with backoff while the new version starts)
+        if: env.HOOK != ''
+        run: |
+          sleep 60
+          for wait in 10 20 40 60 90; do
+            if curl -fsS --max-time 10 "$SITE/ready/" | grep -q '"ready"'; then echo "healthy"; exit 0; fi
+            sleep $wait
+          done
+          echo "Smoke test failed"; exit 1
+      - name: Roll back to the previous version
+        if: failure() && env.API_KEY != ''
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+            -d "{\"deployId\": \"$(cat previous_deploy.txt)\"}" "https://api.render.com/v1/services/$SERVICE/rollback"

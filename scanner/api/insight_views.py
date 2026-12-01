@@ -52,26 +52,28 @@ def _overview(workspace):
 
 
 def _engine_stats(workspace):
-    rows = (VulnerabilityReport.objects.filter(organization=workspace).values("engine")
-            .annotate(total=Count("id"), open=Count("id", filter=Q(status__in=OPEN)),
-                      critical=Count("id", filter=Q(severity="CRITICAL")), high=Count("id", filter=Q(severity="HIGH")),
-                      medium=Count("id", filter=Q(severity="MEDIUM")), low=Count("id", filter=Q(severity="LOW")),
-                      scans=Count("scan", distinct=True), last_seen=Max("scan__created_at")))
-    by_engine = {row["engine"]: row for row in rows}
-    top = (VulnerabilityReport.objects.filter(organization=workspace).values("engine", "cwe_id", "vulnerability_type")
-           .annotate(n=Count("id")).order_by("engine", "-n"))
+    """Credit every engine that detected a finding, not just the first one. One aggregate query."""
+    findings = VulnerabilityReport.objects.filter(organization=workspace)
+    ids = [engine["id"] for engine in engines()]
+    sums = {}
+    for engine in ids:
+        saw = Q(detected_by__contains=[engine]) | Q(engine=engine, detected_by=[])
+        sums[f"{engine}__total"] = Count("id", filter=saw)
+        sums[f"{engine}__open"] = Count("id", filter=saw & Q(status__in=OPEN))
+        for level in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
+            sums[f"{engine}__{level.lower()}"] = Count("id", filter=saw & Q(severity=level))
+        sums[f"{engine}__last"] = Max("scan__created_at", filter=saw)
+    numbers = findings.aggregate(**sums)
+    top = findings.values("engine", "cwe_id", "vulnerability_type").annotate(n=Count("id")).order_by("engine", "-n")
     top_by_engine = {}
     for row in top:
         bucket = top_by_engine.setdefault(row["engine"], [])
         if len(bucket) < 3:
             bucket.append({"cwe_id": row["cwe_id"], "title": row["vulnerability_type"], "count": row["n"]})
-    result = []
-    for engine in engines():
-        stats = by_engine.get(engine["id"], {})
-        result.append({**engine, "findings": stats.get("total", 0), "open": stats.get("open", 0),
-                       "scans": stats.get("scans", 0), "last_seen": iso(stats.get("last_seen")),
-                       "severity": {k: stats.get(k, 0) for k in ("critical", "high", "medium", "low")},
-                       "top_cwes": top_by_engine.get(engine["id"], [])})
+    result = [{**engine, "findings": numbers[f"{engine['id']}__total"], "open": numbers[f"{engine['id']}__open"],
+               "last_seen": iso(numbers[f"{engine['id']}__last"]),
+               "severity": {k: numbers[f"{engine['id']}__{k}"] for k in ("critical", "high", "medium", "low")},
+               "top_cwes": top_by_engine.get(engine["id"], [])} for engine in engines()]
     return {"engines": result, "total_rules": sum(e["rules"] for e in result)}
 
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import ast
 import re
-from typing import Callable
 
 from scanner.analysis.security_scanner import full_security_scan
 from scanner.analysis.syntax_validator import validate_javascript_syntax
@@ -221,7 +220,6 @@ def _patch_javascript(patched: str, changes: list[dict]) -> str:
 
 def _patch_iac(patched: str, filename: str, changes: list[dict]) -> str:
     """Apply only low-risk textual IaC proposals; never execute or rewrite resources."""
-    lower = filename.lower()
     patched, changed = _replace_once(patched, r"(?im)^(\s*)USER\s+root\s*$", r"\1USER app")
     if changed:
         _change(changes, "CWE-250", "Non-root container", "Replaced an explicit root Docker user with an application user; verify the image owns required paths.")

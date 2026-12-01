@@ -1,3 +1,9 @@
+# Render blueprint: web app, background worker, Postgres (pgvector) and Redis,
+# all in one region so the app sits right next to its database.
+# Cloudflare goes in front for the custom domain, CDN, WAF and DDoS protection.
+previews:
+  generation: off
+
 services:
   - type: web
     name: tarmeem-web
@@ -5,62 +11,53 @@ services:
     plan: starter
     region: frankfurt
     dockerfilePath: ./Dockerfile
-    dockerContext: .
-    healthCheckPath: /health/
-    preDeployCommand: python manage.py migrate --noinput
-    envVars:
+    healthCheckPath: /ready/
+    preDeployCommand: python manage.py migrate --noinput && python manage.py load_knowledge
+    numInstances: 2
+    envVars: &shared
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_ALLOWED_HOSTS
-        value: ".onrender.com"
-      - key: DJANGO_SECURE_SSL_REDIRECT
-        value: "1"
-      - key: SECURE_HSTS_SECONDS
-        value: "31536000"
-      - key: SESSION_COOKIE_SAMESITE
-        value: "Lax"
-      - key: REQUIRE_GMAIL_SIGNUP
-        value: "1"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: tarmeem-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          name: tarmeem-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_BROKER_URL
-        fromService:
-          name: tarmeem-redis
-          type: keyvalue
-          property: connectionString
+        value: "tarmeem.onrender.com,tarmeem.app,www.tarmeem.app"
       - key: PUBLIC_BASE_URL
-        fromService:
-          name: tarmeem-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: DEFAULT_FROM_EMAIL
         sync: false
-      - key: EMAIL_HOST
-        sync: false
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+      - key: NUM_PROXIES
+        value: "2"
+      - key: DATABASE_URL
+        fromDatabase: { name: tarmeem-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: tarmeem-redis, type: keyvalue, property: connectionString }
+      - key: CELERY_BROKER_URL
+        fromService: { name: tarmeem-redis, type: keyvalue, property: connectionString }
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
       - key: EMAIL_HOST_USER
-        sync: false
+        value: tarmeem.official@gmail.com
       - key: EMAIL_HOST_PASSWORD
         sync: false
-      - key: GOOGLE_CLIENT_ID
+      - key: TURNSTILE_SITE_KEY
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
+      - key: TURNSTILE_SECRET_KEY
         sync: false
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET
         sync: false
-      - key: GITLAB_CLIENT_ID
+      - key: GITHUB_WEBHOOK_SECRET
         sync: false
-      - key: GITLAB_CLIENT_SECRET
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: SENTRY_DSN
         sync: false
 
   - type: worker
@@ -69,36 +66,14 @@ services:
     plan: starter
     region: frankfurt
     dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: python manage.py process_scan_jobs --limit 10 --recover-stale --retry-failed --loop
-    envVars:
-      - key: DJANGO_SECRET_KEY
-        fromService:
-          name: tarmeem-web
-          type: web
-          envVarKey: DJANGO_SECRET_KEY
-      - key: DJANGO_DEBUG
-        value: "0"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: tarmeem-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          name: tarmeem-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_BROKER_URL
-        fromService:
-          name: tarmeem-redis
-          type: keyvalue
-          property: connectionString
+    dockerCommand: celery -A core_project worker -B --loglevel=INFO --concurrency=2 --max-tasks-per-child=200
+    envVars: *shared
 
   - type: keyvalue
     name: tarmeem-redis
     plan: starter
     region: frankfurt
-    maxmemoryPolicy: noeviction
+    maxmemoryPolicy: allkeys-lru
     ipAllowList: []
 
 databases:
@@ -106,5 +81,4 @@ databases:
     plan: basic-256mb
     region: frankfurt
     postgresMajorVersion: "16"
-    diskSizeGB: 10
     ipAllowList: []

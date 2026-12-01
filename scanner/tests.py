@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 from django.test import TestCase, override_settings
-from django.core.management import call_command
 from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -11,8 +10,7 @@ from scanner.analysis.bandit_scanner import scan_code as bandit_scan
 from scanner.analysis.security_scanner import full_security_scan
 from scanner.contracts import validate_finding
 from scanner.patching.patcher import propose_patch
-from scanner.services.scan_runner import summarize as summarize_findings
-from scanner.models import AuditLog, Membership, Organization, Project, RepositoryEvent, RepositoryIntegration, ScanJob
+from scanner.models import AuditLog, Membership, Organization, RepositoryEvent, RepositoryIntegration, ScanJob
 from scanner.services.scan_jobs import recover_stale_jobs, requeue_failed_jobs
 from scanner.services.integrations import hash_secret
 from scanner.services.token_crypto import decrypt_token, encrypt_token

@@ -17,7 +17,7 @@ logger = logging.getLogger("tarmeem")
 
 def _knowledge_answer(finding, record):
     parts = [
-        f"## What's wrong\n{finding['message'] or record.get('title', 'A risky pattern')} on line {finding['line']}.\n\n",
+        f"## What's wrong\n{(finding['message'] or record.get('title', 'A risky pattern')).rstrip('.')} (line {finding['line']}).\n\n",
         f"## Why it matters\n{record.get('explanation') or 'Attackers can abuse this pattern to read or change data they should not reach.'}\n\n",
         "## How to fix it\n",
         f"{finding.get('recommendation') or 'Replace it with the safer pattern below.'}\n\n",
