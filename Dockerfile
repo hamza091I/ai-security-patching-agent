@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Stage 1: build the React app.
-FROM node:22-bookworm-slim AS web
+FROM node:25-bookworm-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci --no-audit --no-fund
@@ -8,7 +8,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: the TypeScript compiler used to syntax-check JS/TS patches.
-FROM node:22-bookworm-slim AS jstools
+FROM node:25-bookworm-slim AS jstools
 WORKDIR /tools
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
