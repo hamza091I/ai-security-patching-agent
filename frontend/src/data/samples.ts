@@ -15,7 +15,7 @@ import pickle
 import hashlib
 import requests
 
-API_TOKEN = "sk_live_51HxQb2eZvKYlo2C8a9f"
+API_TOKEN = "demo-token-9f8a7b6c5d4e3f2a"
 
 
 def load_cart(raw_cookie):
