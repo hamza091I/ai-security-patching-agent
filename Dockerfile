@@ -14,7 +14,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 # Stage 3: the app. Only Python, the node binary and the built files go in.
-FROM python:3.13-slim AS app
+FROM python:3.15-slim AS app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PORT=8000
 WORKDIR /app
 RUN addgroup --system app && adduser --system --ingroup app --home /app app
