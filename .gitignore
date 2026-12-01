@@ -13,3 +13,5 @@ backups/
 staticfiles/
 *.dump
 sandbox-ca.crt
+dump.rdb
+*.rdb
