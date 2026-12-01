@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { Check, Circle } from 'lucide-react'
-import { SeverityBar, TrendBars } from '../components/charts/Charts'
-import { Empty, ErrorNote, PageHead, Skeleton, SkeletonRows, timeAgo } from '../components/ui/Bits'
+import { TrendBars } from '../components/charts/Charts'
+import { Segments } from '../components/charts/Segments'
+import { MendRing } from '../components/visual/MendRing'
+import { Empty, ErrorNote, Skeleton, SkeletonRows, timeAgo } from '../components/ui/Bits'
 import { useOverview } from '../data/insights'
 import { useSession } from '../data/session'
 import { useInView } from '../hooks/useInView'
@@ -15,6 +17,9 @@ export default function HomePage() {
   const below = useInView<HTMLDivElement>()
   const first = session?.user?.name?.split(' ')[0]
   const stats = data?.stats
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const open = stats?.open_findings ?? 0
 
   const checklist = [
     { done: (stats?.scans ?? 0) > 0, label: 'Run your first scan', to: '/app/scan' },
@@ -25,7 +30,12 @@ export default function HomePage() {
 
   return (
     <div className="page">
-      <PageHead title={first ? `Good to see you, ${first}` : 'Home'} intro={`${data?.workspace.name ?? 'Your workspace'}: what needs attention right now.`} />
+      <header className="home-hero">
+        <span className="badge badge-dot">{data?.workspace.name ?? 'Your workspace'}</span>
+        <h1>{greeting}{first ? `, ${first}` : ''}. {isPending ? '' : open ? <><span className="serif">{open} {open === 1 ? 'thing needs' : 'things need'}</span> you.</> : <>All <span className="serif">quiet.</span></>}</h1>
+        <p>Your latest scans, what's still open, and what to fix first.</p>
+        <div className="row"><Link to="/app/scan" className="btn btn-primary">Scan code</Link><Link to="/app/findings" className="btn">See findings</Link></div>
+      </header>
       <ErrorNote error={error} />
       <section className="grid-4" aria-label="Key numbers">
         {isPending ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={84} />) : <>
@@ -36,11 +46,21 @@ export default function HomePage() {
         </>}
       </section>
 
+      <section className="panel feature">
+        <div className="stack">
+          <span className="badge badge-dot" style={{ justifySelf: 'start' }}>Open findings</span>
+          <h2>Where the risk is right now.</h2>
+          <p className="muted small">Every open finding across your workspace, by how bad it is. Fix the red ones first.</p>
+          {isPending ? <Skeleton height={72} width={200} /> : <div className="big-number">{open}</div>}
+          {data && <Segments counts={data.severity} />}
+        </div>
+        <MendRing size={300} label="Decorative pixel ring. Drag to rotate." />
+      </section>
+
       <section className="grid-2">
         <div className="panel">
           <div className="spread"><h2>Last 14 days</h2><Link to="/app/scans" className="small">Scan history</Link></div>
           {isPending ? <Skeleton height={140} /> : <TrendBars days={data!.trend} />}
-          {data && <SeverityBar counts={data.severity} />}
         </div>
         <div className="panel">
           <div className="spread"><h2>Recent scans</h2><Link to="/app/scan" className="small">New scan</Link></div>

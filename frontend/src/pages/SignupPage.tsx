@@ -38,7 +38,7 @@ export default function SignupPage() {
   }, {})
 
   return (
-    <AuthLayout title="Security fixes your team can actually review." copy="Scan Python, JavaScript, TypeScript and infrastructure files. Every finding comes with a patch you can read before it ships.">
+    <AuthLayout title={<>Find the bug, ship the <span className="serif">fix.</span></>} copy="Scan Python, JavaScript, TypeScript and infrastructure files. Every finding comes with a patch you can read before it ships.">
       <div className="stack" style={{ gap: 6 }}>
         <h1>{invite ? 'Join your team' : 'Create your account'}</h1>
         <p className="lead">{invite ? 'Use the email address your invite was sent to.' : 'Free to start. You will name your workspace next.'}</p>

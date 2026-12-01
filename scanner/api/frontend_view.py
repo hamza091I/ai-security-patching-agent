@@ -9,15 +9,19 @@ FALLBACK = """<!doctype html><meta charset="utf-8"><title>Tarmeem</title>
 <p style="font-family:sans-serif">The web app isn't built yet. Run <code>npm run build</code> in <code>frontend/</code>.</p>"""
 
 
-@lru_cache(maxsize=1)
-def _index_html():
+def _read_index():
     path = settings.FRONTEND_DIST / "index.html"
     return path.read_text(encoding="utf-8") if path.exists() else FALLBACK
 
 
+@lru_cache(maxsize=1)
+def _cached_index():
+    return _read_index()  # production: the file only changes on deploy, which restarts the process
+
+
 @ensure_csrf_cookie
 def spa(request, *args, **kwargs):
-    html = FALLBACK if settings.DEBUG and not (settings.FRONTEND_DIST / "index.html").exists() else _index_html()
+    html = _read_index() if settings.DEBUG else _cached_index()  # dev: pick up every rebuild
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"  # always revalidate; the hashed assets are what get cached
     return response

@@ -12,7 +12,7 @@ export default function ForgotPasswordPage() {
     catch (e) { return { error: (e as Error).message } }
   }, {})
   return (
-    <AuthLayout title="Lost passwords get mended too." copy="We'll email you a single-use link. It stops working once you set a new password.">
+    <AuthLayout title={<>Lost passwords get <span className="serif">mended</span> too.</>} copy="We'll email you a single-use link. It stops working once you set a new password.">
       <div className="stack" style={{ gap: 6 }}>
         <h1>Reset your password</h1>
         <p className="lead">Enter the email you sign in with.</p>

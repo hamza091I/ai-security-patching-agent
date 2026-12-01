@@ -1,4 +1,4 @@
-import { SeverityBar } from '../components/charts/Charts'
+import { Segments } from '../components/charts/Segments'
 import { ErrorNote, PageHead, Skeleton, timeAgo } from '../components/ui/Bits'
 import { useBenchmark, useEngines } from '../data/insights'
 
@@ -33,7 +33,7 @@ export default function EnginesPage() {
               <div className="stat"><strong>{e.open}</strong><span>still open</span></div>
               <div className="stat"><strong>{e.rules}</strong><span>rules</span></div>
             </div>
-            <SeverityBar counts={e.severity} />
+            <Segments counts={e.severity} />
             {e.top_cwes.length > 0 && (
               <div className="small"><strong>Most common</strong>
                 <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{e.top_cwes.map((c) => <li key={c.cwe_id}>{c.title} ({c.cwe_id}): {c.count}</li>)}</ul>

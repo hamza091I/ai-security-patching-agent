@@ -1,0 +1,50 @@
+/* The pixel ring, floating signal cards, scroll story pieces. */
+.mend-ring { position: relative; flex: none; }
+.mend-ring canvas { cursor: grab; touch-action: none; border-radius: 50%; }
+.mend-ring canvas:active { cursor: grabbing; }
+.drag-hint { position: absolute; top: 2%; left: 50%; translate: -50% 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-xs); color: var(--steel-200); border: 1px solid var(--glass-line); background: var(--glass); pointer-events: none; animation: hint 3s 1.6s var(--ease) both; }
+@keyframes hint { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+.ring-stage { position: relative; display: grid; place-items: center; width: min(100%, 640px); min-height: 400px; }
+.signal-cards { position: absolute; inset: 0; pointer-events: none; }
+.signal { position: absolute; display: grid; gap: 4px; padding: 10px 14px; border-radius: var(--radius-md); text-align: left; min-width: 128px; animation: float 7s ease-in-out infinite, card-in 0.8s var(--ease) both; }
+.signal small { display: flex; align-items: center; gap: 6px; color: var(--steel-300); font-size: 11px; }
+.signal small i { width: 6px; height: 6px; border-radius: 50%; }
+.signal strong { font-weight: 450; color: var(--steel-50); font-size: var(--text-lg); letter-spacing: -0.02em; }
+.signal.s1 { left: 0; top: 14%; animation-delay: 0s, 0.9s; }
+.signal.s2 { right: 0; top: 30%; animation-delay: -2.5s, 1.1s; }
+.signal.s3 { right: 10%; bottom: 2%; animation-delay: -4s, 1.3s; }
+@keyframes float { 50% { translate: 0 -8px; } }
+
+/* Big statement paragraph that lights up word by word as you scroll */
+.reveal-text { font-size: clamp(1.5rem, 2.8vw, 2.25rem); line-height: 1.3; letter-spacing: -0.02em; color: var(--steel-50); max-width: 30ch; }
+.reveal-text span { transition: color 0.4s var(--ease); }
+.reveal-text span.dim { color: rgba(229, 227, 243, 0.22); }
+
+/* Huge words sliding sideways; the one in the middle is solid, the rest outlined */
+.marquee { overflow: hidden; padding: var(--space-6) 0; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.marquee-track { display: flex; gap: clamp(24px, 4vw, 64px); white-space: nowrap; will-change: transform; }
+.marquee-word { font-size: clamp(3rem, 9vw, 8rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(229, 227, 243, 0.35); }
+.marquee-word.solid { color: var(--steel-50); -webkit-text-stroke: 0; }
+
+/* Feature panel: chip, heading, a big number and a segmented bar */
+.feature { display: grid; grid-template-columns: 1fr minmax(280px, 420px); gap: var(--space-6); align-items: center; }
+.feature .big-number { font-size: clamp(3rem, 6vw, 4.5rem); font-weight: 400; letter-spacing: -0.04em; line-height: 1; color: var(--steel-50); }
+.segments { display: flex; gap: 4px; height: 8px; }
+.segments span { border-radius: 99px; transition: flex-grow 0.6s var(--ease); }
+.segment-legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: var(--text-xs); color: var(--steel-300); }
+.segment-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+.dashes { display: flex; gap: 6px; }
+.dashes button { width: 26px; height: 3px; border: 0; padding: 0; border-radius: 3px; background: var(--glass-line); cursor: pointer; }
+.dashes button[aria-current="true"] { background: var(--lavender); width: 40px; }
+
+.hero { display: grid; justify-items: center; text-align: center; gap: var(--space-4); padding-top: var(--space-6); }
+.hero h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); line-height: 1; letter-spacing: -0.04em; font-weight: 500; max-width: 16ch; }
+.hero p { color: var(--steel-300); max-width: 52ch; }
+.hero p b { color: var(--steel-100); font-weight: 500; }
+
+.home-hero { display: grid; gap: var(--space-3); justify-items: start; padding-top: var(--space-4); }
+.home-hero h1 { font-size: clamp(2rem, 4vw, 3.2rem); max-width: 30ch; text-wrap: balance; letter-spacing: -0.035em; }
+.home-hero p { color: var(--steel-300); }
+.feature .mend-ring { justify-self: center; }
+@media (max-width: 960px) { .feature { grid-template-columns: 1fr; } .feature .mend-ring { display: none; } }
