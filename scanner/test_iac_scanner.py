@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 
 from scanner.analysis.iac_scanner import scan_iac_docker
-from scanner.core.patcher import propose_patch
+from scanner.patching.patcher import propose_patch
 
 
 class IaCScannerTests(SimpleTestCase):

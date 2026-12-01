@@ -1,44 +1,15 @@
 import logging
-import time
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from scanner.analysis.security_scanner import full_security_scan
-from scanner.core.patcher import propose_patch
-from scanner.models import AuditLog, CodeScan, ScanJob, VulnerabilityReport
+from scanner.models import AuditLog, ScanJob
 from scanner.services.publish import publish_event
+from scanner.services.scan_runner import run_scan, save_scan
 
 
-ALLOWED_SEVERITIES = {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
-logger = logging.getLogger("security_platform")
-
-
-def _persist_scan(job, patched_code, findings):
-    scan = CodeScan.objects.create(
-        user=job.requested_by,
-        organization=job.organization,
-        project=job.project,
-        original_code=job.source_code,
-        patched_code=patched_code,
-        status="SUCCESS",
-        is_vulnerable=bool(findings),
-    )
-    VulnerabilityReport.objects.bulk_create([
-        VulnerabilityReport(
-            scan=scan,
-            cwe_id=finding.get("cwe_id", "UNKNOWN"),
-            vulnerability_type=finding.get("type", "Security Issue"),
-            severity=(str(finding.get("severity", "medium")).upper()
-                      if str(finding.get("severity", "medium")).upper() in ALLOWED_SEVERITIES else "LOW"),
-            line_number=finding.get("line_start", 0),
-            description=finding.get("message", ""),
-            recommendation=finding.get("recommendation", ""),
-        )
-        for finding in findings
-    ])
-    return scan
+logger = logging.getLogger("tarmeem")
 
 
 def _audit(job, action, metadata=None):
@@ -101,7 +72,8 @@ def requeue_failed_jobs(limit=10):
 def execute_scan_job(job_id):
     """Run one durable job and enforce a post-execution timeout guard."""
     with transaction.atomic():
-        job = ScanJob.objects.select_for_update().select_related("organization", "project", "requested_by").get(pk=job_id)
+        # of=("self",) locks only the job row; Postgres refuses to lock outer-joined rows.
+        job = ScanJob.objects.select_for_update(of=("self",)).select_related("organization", "project", "requested_by").get(pk=job_id)
         if job.status != "PENDING":
             return job
         now = timezone.now()
@@ -113,46 +85,29 @@ def execute_scan_job(job_id):
         job.save(update_fields=["status", "progress", "started_at", "heartbeat_at", "timeout_seconds"])
 
     
-    started = time.monotonic()
     try:
-        result = full_security_scan(
-            code=job.source_code,
-            filename=job.filename,
-            engines=job.engines,
-        )
-        elapsed = time.monotonic() - started
-        if elapsed > job.timeout_seconds:
-            raise TimeoutError(f"Scan exceeded the {job.timeout_seconds}s execution limit.")
-        findings = result.get("all_findings", [])
-        syntax_findings = [finding for finding in findings if finding.get("cwe_id") == "SYNTAX"]
-        if syntax_findings:
-            raise ValueError(syntax_findings[0].get("message", "The submitted code contains a syntax error."))
-
-        ScanJob.objects.filter(pk=job_id).update(progress=60, heartbeat_at=timezone.now())
-        patch = propose_patch(job.source_code, job.filename)
-        elapsed = time.monotonic() - started
-        if elapsed > job.timeout_seconds:
-            raise TimeoutError(f"Scan exceeded the {job.timeout_seconds}s execution limit.")
-        scan = _persist_scan(job, patch["patched_code"], findings)
+        outcome = run_scan(job.source_code, job.filename, job.engines or None)
+        if outcome["duration_ms"] / 1000 > job.timeout_seconds:
+            raise TimeoutError(f"Scan took longer than {job.timeout_seconds}s.")
+        if outcome["syntax_error"]:
+            raise ValueError(outcome["syntax_error"].get("message", "The file has a syntax error."))
+        scan = save_scan(user=job.requested_by, organization=job.organization, project=job.project,
+                         filename=job.filename, code=job.source_code, outcome=outcome)
         payload = {
-            "scan_id": scan.id,
-            "language": result.get("language"),
-            "is_vulnerable": bool(findings),
-            "findings_count": len(findings),
-            "vulnerabilities": findings,
-            "engines": {
-                "ast": result.get("ast_findings", []),
-                "bandit": result.get("bandit_findings", []),
-                "javascript": result.get("javascript_findings", []),
-            },
-            "patched_code": patch["patched_code"],
-            "patch": patch,
-            "duration_seconds": round(elapsed, 3),
+            "scan_id": scan.id, "language": outcome["language"], "is_vulnerable": bool(outcome["findings"]),
+            "findings_count": len(outcome["findings"]), "vulnerabilities": outcome["findings"],
+            "engines": outcome["engines"], "patched_code": outcome["patch"]["patched_code"], "patch": outcome["patch"],
+            "summary": outcome["summary"], "duration_seconds": round(outcome["duration_ms"] / 1000, 3),
         }
-        ScanJob.objects.filter(pk=job_id).update(status="SUCCEEDED", progress=100, result=payload, completed_at=timezone.now(), heartbeat_at=timezone.now())
-        _audit(job, "scan_job.succeeded", {"scan_id": scan.id, "finding_count": len(findings), "duration_seconds": round(elapsed, 3)})
+        ScanJob.objects.filter(pk=job_id).update(status="SUCCEEDED", progress=100, result=payload,
+                                                 completed_at=timezone.now(), heartbeat_at=timezone.now())
+        _audit(job, "scan_job.succeeded", {"scan_id": scan.id, "finding_count": len(outcome["findings"])})
     except Exception as exc:
-        ScanJob.objects.filter(pk=job_id).update(status="FAILED", progress=100, error_message=f"{type(exc).__name__}: {exc}", completed_at=timezone.now(), heartbeat_at=timezone.now())
+        # Users see a short reason; the full error goes to our logs only.
+        logger.exception("scan_job_failed", extra={"job_id": job_id})
+        reason = str(exc)[:300] if isinstance(exc, (ValueError, TimeoutError)) else "The scan failed unexpectedly."
+        ScanJob.objects.filter(pk=job_id).update(status="FAILED", progress=100, error_message=reason,
+                                                 completed_at=timezone.now(), heartbeat_at=timezone.now())
         _audit(job, "scan_job.failed", {"error_type": type(exc).__name__})
 
     job = ScanJob.objects.get(pk=job_id)

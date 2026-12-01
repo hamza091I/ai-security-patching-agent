@@ -1,8 +1,8 @@
 """Knowledge stores used by the security RAG layer.
 
-The deterministic store is the default and requires no model download.  Chroma is
-an optional backend behind the same small interface; if its dependencies are not
-installed, callers transparently fall back to the deterministic store.
+pgvector (inside Postgres) is used once `manage.py load_knowledge` has filled
+the table. Until then the in-memory token-overlap store answers, so the app
+always works.
 """
 from __future__ import annotations
 
@@ -96,68 +96,19 @@ class KnowledgeVectorStore(KnowledgeStore):
         return super().lookup(cwe_id, query=query) if query else None
 
 
-class ChromaKnowledgeStore(KnowledgeStore):
-    """Optional embedding-backed store implementing the same public contract.
-
-    Imports happen only when this backend is selected, so the normal demo and test
-    path remains offline-friendly and does not download SentenceTransformer models.
-    """
-
-    def __init__(self, records: Iterable[dict[str, Any]] | None = None, dataset_path: str | Path | None = None, persist_directory: str | None = None):
-        try:
-            import chromadb
-            from sentence_transformers import SentenceTransformer
-        except ImportError as exc:
-            raise RuntimeError("Chroma backend requires chromadb and sentence-transformers") from exc
-        self.records = [_normalise(record) for record in (records if records is not None else _load_records(dataset_path))]
-        self.model = SentenceTransformer(os.getenv("RAG_EMBEDDING_MODEL", "all-MiniLM-L6-v2"))
-        client = chromadb.PersistentClient(path=persist_directory or os.getenv("RAG_CHROMA_PATH", "chroma_db"))
-        self.collection = client.get_or_create_collection(name="security_knowledge_base")
-        if self.records and self.collection.count() == 0:
-            documents = [" ".join(record.values()) for record in self.records]
-            self.collection.add(
-                ids=[record["cwe_id"] or f"record-{index}" for index, record in enumerate(self.records)],
-                documents=documents,
-                embeddings=self.model.encode(documents).tolist(),
-                metadatas=self.records,
-            )
-
-    def count(self) -> int:
-        return len(self.records)
-
-    def search(self, query: str, n_results: int = 3, cwe_id: str | None = None) -> list[dict[str, Any]]:
-        if not query and cwe_id:
-            query = cwe_id
-        result = self.collection.query(query_embeddings=[self.model.encode(query).tolist()], n_results=max(1, int(n_results)))
-        documents = (result.get("documents") or [[]])[0]
-        metadatas = (result.get("metadatas") or [[]])[0]
-        distances = (result.get("distances") or [[]])[0]
-        rows = []
-        for index, metadata in enumerate(metadatas):
-            row = {**_normalise(metadata), "score": round(1 - float(distances[index]), 4) if index < len(distances) else 0.0, "match": "embedding"}
-            if cwe_id and row["cwe_id"] == str(cwe_id).upper():
-                row["score"] += 1.0
-                row["match"] = "exact_cwe"
-            if index < len(documents) and not row["explanation"]:
-                row["explanation"] = documents[index]
-            rows.append(row)
-        return sorted(rows, key=lambda item: (-item["score"], item["cwe_id"]))[: max(0, int(n_results))]
-
-
 _default_store: KnowledgeStore | None = None
 
 
 def get_knowledge_store() -> KnowledgeStore:
     global _default_store
     if _default_store is None:
-        backend = os.getenv("RAG_BACKEND", "deterministic").lower()
-        if backend == "chroma":
-            try:
-                _default_store = ChromaKnowledgeStore()
-            except (ImportError, RuntimeError, OSError, ValueError):
-                _default_store = KnowledgeVectorStore()
-        else:
-            _default_store = KnowledgeVectorStore()
+        backend = os.getenv("RAG_BACKEND", "pgvector").lower()
+        _default_store = KnowledgeVectorStore()
+        if backend == "pgvector":
+            from scanner.rag.pg_store import PgVectorKnowledgeStore
+
+            if PgVectorKnowledgeStore.is_ready():
+                _default_store = PgVectorKnowledgeStore(fallback=_default_store)
     return _default_store
 
 

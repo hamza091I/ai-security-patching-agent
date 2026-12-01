@@ -1,17 +1,19 @@
-from scanner.analysis.ast_parser import analyze_code_string
-from scanner.analysis.javascript_parser import analyze_javascript
-from scanner.analysis.catalog_rules import analyze_catalog
-def detect_language(code,filename=""):
-    n=filename.lower()
-    if n.endswith((".js",".jsx")): return "javascript"
-    if n.endswith((".ts",".tsx")): return "typescript"
+"""Figure out which language a file is written in, from its name."""
+
+_BY_EXTENSION = {
+    ".py": "python", ".pyw": "python",
+    ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".ts": "typescript", ".tsx": "typescript",
+    ".tf": "iac", ".tfvars": "iac", ".hcl": "iac", ".yml": "iac", ".yaml": "iac", ".json": "iac",
+}
+_IAC_NAMES = {"dockerfile", "containerfile", "docker-compose.yml", "docker-compose.yaml"}
+
+
+def detect_language(code, filename=""):
+    name = (filename or "").lower().rsplit("/", 1)[-1]
+    if name in _IAC_NAMES or name.startswith("dockerfile"):
+        return "iac"
+    for extension, language in _BY_EXTENSION.items():
+        if name.endswith(extension):
+            return language
     return "python"
-def deduplicate_findings(findings):
-    out=[]; seen=set()
-    for f in findings:
-        key=(f.get("cwe_id"),f.get("line_start"),f.get("language"))
-        if key not in seen: seen.add(key); out.append(f)
-    return out
-def scan_code(code,filename=""):
-    lang=detect_language(code,filename); findings=(analyze_javascript(code,lang) + analyze_catalog(code,lang)) if lang in {"javascript","typescript"} else (analyze_code_string(code) + analyze_catalog(code,"python"))
-    return {"language":lang,"findings":deduplicate_findings(findings)}

@@ -320,8 +320,8 @@ class EventHistoryApiTests(PublishingBase):
         event.save(update_fields=["last_error"])
         response = self.client.get(f"/api/v1/integrations/{self.integration.id}/events/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["events"][0]["id"], event.id)
-        self.assertEqual(response.data["events"][0]["last_error"], "Timeout")
+        self.assertEqual(response.data["items"][0]["id"], event.id)
+        self.assertEqual(response.data["items"][0]["last_error"], "Timeout")
 
     @override_settings(PROVIDER_PUBLISH_ENABLED=True)
     def test_manual_publish_endpoint(self):

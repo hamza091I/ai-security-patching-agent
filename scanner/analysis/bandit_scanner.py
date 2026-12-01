@@ -10,7 +10,7 @@ from functools import lru_cache
 
 from scanner.contracts import normalize_finding
 
-logger = logging.getLogger("security_platform")
+logger = logging.getLogger("tarmeem")
 
 BANDIT_CWE = {
     "B101": "CWE-489",

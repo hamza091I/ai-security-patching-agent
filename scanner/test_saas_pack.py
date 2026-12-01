@@ -16,7 +16,7 @@ class SaaSPackTests(TestCase):
 
     def test_openapi_schema_is_public(self):
         client = APIClient()
-        response = client.get("/api/openapi.json")
+        response = client.get("/api/schema/?format=json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["openapi"], "3.0.3")
 
@@ -37,6 +37,7 @@ class SaaSPackTests(TestCase):
         )
         VulnerabilityReport.objects.create(
             scan=scan,
+            organization=self.org,
             cwe_id="CWE-798",
             vulnerability_type="Hardcoded secret",
             severity="CRITICAL",
@@ -58,10 +59,10 @@ class SaaSPackTests(TestCase):
         self.assertNotEqual(rotated.data["api_key"]["prefix"], old_prefix)
 
     def test_assistant_requires_explicit_approval(self):
-        draft = self.client.post("/api/v1/assistant/", {"code": "value = eval(input())", "filename": "x.py"}, format="json")
+        draft = self.client.post("/api/v1/reviews/", {"code": "value = eval(input())", "filename": "x.py"}, format="json")
         self.assertEqual(draft.status_code, 201)
-        self.assertEqual(draft.data["status"], "draft")
-        approved = self.client.patch(f"/api/v1/assistant/{draft.data['request_id']}/", {"decision": "APPROVE"}, format="json")
+        self.assertEqual(draft.data["status"], "DRAFT")
+        approved = self.client.patch(f"/api/v1/reviews/{draft.data['request_id']}/", {"decision": "APPROVE"}, format="json")
         self.assertEqual(approved.status_code, 200)
         self.assertEqual(approved.data["decision"], "APPROVED")
 
@@ -78,6 +79,6 @@ class SaaSPackTests(TestCase):
         self.assertIn("https://tarmeem.example/reset-password?", mail.outbox[0].body)
 
     def test_extended_secret_scan(self):
-        response = self.client.post("/api/scan/", {"filename": "config.yaml", "code": "password='super-secret-value'"}, format="json")
+        response = self.client.post("/api/v1/scan/", {"filename": "config.yaml", "code": "password='super-secret-value'"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(any(item["cwe_id"] == "CWE-798" for item in response.data["vulnerabilities"]))

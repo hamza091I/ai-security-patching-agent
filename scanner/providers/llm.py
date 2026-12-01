@@ -13,6 +13,10 @@ from urllib.parse import urlparse
 
 import requests
 
+from scanner.services.resilience import CircuitBreaker, CircuitOpen
+
+ollama_breaker = CircuitBreaker("ollama", failure_limit=3, cooldown_seconds=120)
+
 
 _ALLOWED_SEVERITIES = {"critical", "high", "medium", "low", "info"}
 _FENCED_JSON = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.IGNORECASE | re.DOTALL)
@@ -92,17 +96,32 @@ class OllamaProvider(LLMProvider):
             f"CODE_START\n{code[:20000]}\nCODE_END"
         )
         payload = {"model": self.model, "prompt": prompt, "stream": False, "format": "json"}
-        try:
-            response = requests.post(
-                f"{self.base_url}/api/generate",
-                json=payload,
-                headers={"Accept": "application/json"},
-                timeout=30,
-            )
+        def ask():
+            response = requests.post(f"{self.base_url}/api/generate", json=payload,
+                                     headers={"Accept": "application/json"}, timeout=(3, 30))
             response.raise_for_status()
-            body = response.json()
+            return response.json()
+
+        try:
+            body = ollama_breaker.call(ask)
             return normalize_llm_result(body.get("response", body))
-        except requests.RequestException as exc:
-            return {"error": str(exc), "findings": [], "status": "unavailable"}
+        except (requests.RequestException, CircuitOpen):
+            return {"error": "The AI reviewer is unavailable right now.", "findings": [], "status": "unavailable"}
         except (TypeError, ValueError, KeyError, OverflowError) as exc:
             return {"error": f"Invalid Ollama response: {exc}", "findings": [], "status": "invalid"}
+
+
+    def stream(self, prompt):
+        """Yield text pieces as Ollama writes them. Raises if Ollama is unreachable."""
+        if ollama_breaker.is_open():
+            raise CircuitOpen("ollama")
+        payload = {"model": self.model, "prompt": prompt, "stream": True}
+        with requests.post(f"{self.base_url}/api/generate", json=payload, stream=True, timeout=(3, 60)) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if line:
+                    piece = json.loads(line)
+                    if piece.get("response"):
+                        yield piece["response"]
+                    if piece.get("done"):
+                        break

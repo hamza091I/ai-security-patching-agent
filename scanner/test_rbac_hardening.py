@@ -30,5 +30,5 @@ class RBACHardeningTests(TestCase):
         self.client.force_authenticate(self.other)
         response = self.client.get("/api/v1/projects/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["projects"], [])
-        self.assertNotIn(project.id, [item["id"] for item in response.data["projects"]])
+        self.assertEqual(response.data["items"], [])
+        self.assertNotIn(project.id, [item["id"] for item in response.data["items"]])

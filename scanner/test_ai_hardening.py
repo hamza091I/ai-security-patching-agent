@@ -4,7 +4,7 @@ from rest_framework.test import APIClient
 from unittest.mock import patch
 
 from scanner.analysis.security_scanner import full_security_scan
-from scanner.core.patcher import propose_patch, validate_patch
+from scanner.patching.patcher import propose_patch, validate_patch
 from scanner.models import Membership, Organization
 
 
@@ -18,7 +18,7 @@ class AIHardeningTests(TestCase):
         self.client.force_authenticate(user=self.user)
 
     def test_scan_api_contains_rag_retrieval(self):
-        response = self.client.post("/api/scan/", {"code": "value = eval(user_input)", "filename": "sample.py"}, format="json")
+        response = self.client.post("/api/v1/scan/", {"code": "value = eval(user_input)", "filename": "sample.py"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["rag"]["backend"], "KnowledgeVectorStore")
         self.assertEqual(response.data["rag"]["findings"][0]["rag_suggested_fix"]["cwe_id"], "CWE-95")
@@ -41,10 +41,10 @@ class AIHardeningTests(TestCase):
     
 
     def test_assistant_keeps_approval_separate_from_regression(self):
-        draft = self.client.post("/api/v1/assistant/", {"code": "value = eval(input())", "filename": "x.py"}, format="json")
+        draft = self.client.post("/api/v1/reviews/", {"code": "value = eval(input())", "filename": "x.py"}, format="json")
         self.assertEqual(draft.status_code, 201)
         approved = self.client.patch(
-            f"/api/v1/assistant/{draft.data['request_id']}/",
+            f"/api/v1/reviews/{draft.data['request_id']}/",
             {"decision": "APPROVE"},
             format="json",
         )
@@ -99,7 +99,7 @@ class AIHardeningTests(TestCase):
 
         mock_post.return_value = FakeResponse()
         response = self.client.post(
-            "/api/scan/",
+            "/api/v1/scan/",
             {
                 "code": "value = eval(user_input)",
                 "filename": "sample.py",
