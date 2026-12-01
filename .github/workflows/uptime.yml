@@ -1,0 +1,30 @@
+# Uptime monitor + alert: pings the live site every 15 minutes and opens an issue if it's down.
+name: uptime
+
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  ping:
+    if: vars.PUBLIC_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the site
+        id: check
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${{ vars.PUBLIC_URL }}/ready/") && [ "$code" = 200 ] && exit 0
+            sleep $((attempt * 20))
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"; exit 1
+      - name: Open an alert issue
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json number | grep -q number && exit 0
+          gh issue create -R "$GITHUB_REPOSITORY" --label outage --title "Site down: /ready/ failing" \
+            --body "Uptime check failed 3 times in a row at $(date -u). Check Render logs and docs/RUNBOOK.md."

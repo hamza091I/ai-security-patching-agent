@@ -2,7 +2,7 @@ import base64
 import json
 from urllib.parse import quote
 
-from .provider_clients import ProviderClient, ProviderError, _github_slug, _gitlab_project
+from .provider_clients import ProviderError, _github_slug, _gitlab_project
 
 
 class ProviderActions:

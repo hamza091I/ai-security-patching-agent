@@ -1,0 +1,34 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--ink-800);
+  color: var(--steel-100);
+  font: 400 var(--text-md)/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-display); color: var(--steel-50); margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: var(--text-3xl); line-height: 1.1; font-weight: 700; }
+h2 { font-size: var(--text-xl); line-height: 1.2; font-weight: 650; }
+h3 { font-size: var(--text-lg); line-height: 1.3; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--steel-50); text-decoration-color: var(--steel-500); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--steel-200); }
+code, pre, kbd { font-family: var(--font-code); font-size: 0.9em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-sm); }
+::selection { background: var(--steel-500); color: var(--steel-50); }
+.muted { color: var(--steel-300); }
+.small { font-size: var(--text-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--steel-700); padding: 8px 12px; border-radius: var(--radius-sm); }
+.skip-link:focus { left: 8px; }
+.stack { display: grid; gap: var(--space-4); }
+.row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5); }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-4); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--steel-600); border-radius: 10px; border: 2px solid var(--ink-800); }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }

@@ -83,8 +83,13 @@ for cwe_id, rule in RULE_REGISTRY.items():
 
 SUPPORTED_CWES = frozenset(RULE_REGISTRY)
 
+IAC_LANGUAGES = {"iac", "docker", "terraform", "kubernetes", "yaml", "json", "text"}
+
+
 def rule_for(cwe_id, language=None):
     rule = RULE_REGISTRY.get(cwe_id)
+    if rule is not None and language in IAC_LANGUAGES:
+        return rule  # infrastructure files can hit any registered CWE
     if rule is None or (language and language not in rule["languages"]):
         return None
     return rule

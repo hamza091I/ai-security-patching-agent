@@ -1,30 +1,29 @@
+"""Who may do what inside a workspace."""
 from rest_framework.permissions import BasePermission
 
-from scanner.models import Membership
-
+from scanner.models import APIKey
 
 ROLE_RANK = {"VIEWER": 0, "DEVELOPER": 1, "ADMIN": 2, "OWNER": 3}
+API_KEY_ROLE = "DEVELOPER"  # keys can scan and read, never manage the workspace
 
 
-def workspace_membership(user, organization):
-    if not user or not user.is_authenticated or not organization:
-        return None
-    return Membership.objects.filter(user=user, organization=organization).first()
+def role_of(request):
+    if isinstance(getattr(request, "auth", None), APIKey):
+        return API_KEY_ROLE
+    from scanner.api.common import load_context
+    membership = getattr(load_context(request), "membership", None)
+    return membership.role if membership else None
 
 
-def has_workspace_role(user, organization, minimum_role="DEVELOPER"):
-    membership = workspace_membership(user, organization)
-    return bool(membership and ROLE_RANK.get(membership.role, -1) >= ROLE_RANK[minimum_role])
+def has_role(request, minimum):
+    role = role_of(request)
+    return role is not None and ROLE_RANK.get(role, -1) >= ROLE_RANK[minimum]
 
 
-class WorkspaceRolePermission(BasePermission):
-    """Require the minimum role declared by the view for each HTTP method."""
-
-    message = "Your workspace role does not allow this operation."
+class WorkspaceRole(BasePermission):
+    """Views set `required_roles = {"POST": "ADMIN"}`; unlisted methods are open to members."""
+    message = "Your role in this workspace can't do that."
 
     def has_permission(self, request, view):
-        required = getattr(view, "required_roles", {}).get(request.method)
-        if not required:
-            return True
-        organization = getattr(view, "get_workspace", lambda _user: None)(request.user)
-        return has_workspace_role(request.user, organization, required)
+        needed = getattr(view, "required_roles", {}).get(request.method)
+        return True if not needed else has_role(request, needed)

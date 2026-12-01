@@ -8,12 +8,18 @@ from scanner.analysis.extended_scanners import scan_extended
 from scanner.rules.registry import filter_findings
 
 def _dedupe(items):
-    out, seen = [], set()
+    """Merge findings for the same CWE on the same line, remembering every engine that saw it."""
+    out, seen = [], {}
     for finding in items:
         key = (finding.get("cwe_id"), finding.get("line_start"), finding.get("line_end"), finding.get("language"))
-        if key not in seen:
-            seen.add(key)
-            out.append(finding)
+        engine = finding.get("engine")
+        if key in seen:
+            if engine and engine not in seen[key]["detected_by"]:
+                seen[key]["detected_by"].append(engine)
+            continue
+        finding["detected_by"] = [engine] if engine else []
+        seen[key] = finding
+        out.append(finding)
     return out
 
 def full_security_scan(code, filename="sample.py", engines=None):
@@ -58,17 +64,3 @@ def full_security_scan(code, filename="sample.py", engines=None):
         "extended_findings": extended_findings,
         "all_findings": all_findings,
     }
-    language = detect_language(code, filename)
-    engines = set(engines or {"ast", "bandit", "javascript"})
-    ast_findings, bandit_findings, javascript_findings = [], [], []
-    if language == "python":
-        if "ast" in engines:
-            ast_findings = analyze_code_string(code)
-        if "bandit" in engines:
-            bandit_findings = bandit_scan(code)
-    elif "javascript" in engines:
-        javascript_findings = analyze_javascript(code, language) + analyze_catalog(code, language)
-    extended_findings = scan_extended(code, filename)
-    all_findings = _dedupe(filter_findings(ast_findings + bandit_findings + javascript_findings + extended_findings, language))
-    return {"language": language, "ast_findings": ast_findings, "bandit_findings": bandit_findings,
-            "javascript_findings": javascript_findings, "extended_findings": extended_findings, "all_findings": all_findings}

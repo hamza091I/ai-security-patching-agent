@@ -1,5 +1,4 @@
 import io
-import re
 import zipfile
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse

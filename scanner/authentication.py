@@ -1,3 +1,4 @@
+"""`Authorization: Bearer sa_...` workspace API keys. Only a hash of each key is stored."""
 import hashlib
 import hmac
 
@@ -5,33 +6,29 @@ from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
-from .models import APIKey
+from scanner.models import APIKey
+
+
+def hash_key(raw_key):
+    return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
 class WorkspaceAPIKeyAuthentication(BaseAuthentication):
-    """Authenticate ``Authorization: Bearer sa_...`` without storing raw keys."""
-
     keyword = "Bearer"
 
     def authenticate(self, request):
         header = request.headers.get("Authorization", "")
         if not header:
             return None
-        try:
-            keyword, raw_key = header.split(" ", 1)
-        except ValueError as exc:
-            raise AuthenticationFailed("Invalid Authorization header.") from exc
-        if keyword.lower() != self.keyword.lower() or not raw_key.startswith("sa_"):
+        keyword, _, raw_key = header.partition(" ")
+        if keyword.lower() != "bearer" or not raw_key.startswith("sa_") or len(raw_key) > 100:
             raise AuthenticationFailed("Use a Bearer workspace API key.")
-
-        prefix = raw_key[:11]
-        key = APIKey.objects.select_related("organization__owner").filter(
-            prefix=prefix,
-            revoked_at__isnull=True,
-        ).first()
-        digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
-        if not key or not hmac.compare_digest(key.key_hash, digest):
+        key = APIKey.objects.select_related("organization__owner").filter(prefix=raw_key[:11], revoked_at__isnull=True).first()
+        if not key or not hmac.compare_digest(key.key_hash, hash_key(raw_key)):
             raise AuthenticationFailed("Invalid or revoked API key.")
-
-        APIKey.objects.filter(pk=key.pk).update(last_used_at=timezone.now())
+        if not key.last_used_at or (timezone.now() - key.last_used_at).total_seconds() > 60:
+            APIKey.objects.filter(pk=key.pk).update(last_used_at=timezone.now())  # at most once a minute
         return key.organization.owner, key
+
+    def authenticate_header(self, request):
+        return self.keyword

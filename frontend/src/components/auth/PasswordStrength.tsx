@@ -1,0 +1,18 @@
+import { passwordStrength } from './passwordStrength'
+
+const COLORS = ['var(--sev-critical)', 'var(--sev-critical)', 'var(--sev-medium)', 'var(--ok)', 'var(--ok)']
+
+export function PasswordStrength({ password, email }: { password: string; email: string }) {
+  if (!password) return <small className="field-hint">At least 12 characters with a mix of letters, numbers or symbols.</small>
+  const { score, label, tips } = passwordStrength(password, email)
+  return (
+    <div className="stack" style={{ gap: 6 }} aria-live="polite">
+      <div className="row" style={{ gap: 4 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} style={{ flex: 1, height: 4, borderRadius: 4, background: i < score ? COLORS[score] : 'var(--steel-700)' }} />
+        ))}
+      </div>
+      <small className="field-hint">{label}{tips.length ? `: ${tips[0].toLowerCase()}.` : '. Nice.'}</small>
+    </div>
+  )
+}

@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 140
+target-version = "py313"
+extend-exclude = ["scanner/migrations"]
+
+[tool.ruff.lint]
+select = ["F", "E9", "B006", "B008", "S105", "S106", "S307"]
+
+[tool.ruff.lint.per-file-ignores]
+"scanner/test*.py" = ["S105", "S106", "S307"]
+"scanner/evaluation/test_metrics.py" = ["S105", "S106"]
+"core_project/settings/*.py" = ["F401", "F403"]
+"scanner/models/__init__.py" = ["F401"]
+
+[tool.coverage.run]
+omit = ["*/migrations/*", "*/test*.py"]
