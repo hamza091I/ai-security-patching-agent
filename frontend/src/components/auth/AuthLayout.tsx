@@ -1,20 +1,39 @@
 import { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { BrandMark } from '../BrandMark'
-import { PixelField } from './PixelField'
+import { MendRing } from '../visual/MendRing'
+import { PixelHorizon } from '../visual/PixelHorizon'
+import { SignalCards } from '../visual/SignalCards'
 
-/** Form on the left where the eye lands first; the healing pixel field fills the right. */
-export function AuthLayout({ children, title, copy }: { children: ReactNode; title: string; copy: string }) {
+/**
+ * Sign in / sign up: pixel dusk across the whole screen, the form in a glass card
+ * on the left (where the eye lands first), and the pixel ring being repaired on the right.
+ */
+export function AuthLayout({ children, title, copy }: { children: ReactNode; title: ReactNode; copy: string }) {
+  const onSignup = useLocation().pathname.startsWith('/signup')
   return (
     <div className="auth">
-      <div className="auth-form-side">
+      <PixelHorizon />
+      <header className="auth-nav">
         <BrandMark to="/" />
-        <main id="main" className="auth-form">{children}</main>
-        <nav className="row small muted"><a href="/about">About</a><a href="/contact">Contact</a></nav>
+        <nav aria-label="Site">
+          <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
+          <Link className="btn btn-sm" to={onSignup ? '/login' : '/signup'}>{onSignup ? 'Sign in' : 'Create account'}</Link>
+        </nav>
+      </header>
+      <div className="auth-grid">
+        <main id="main" className="auth-card glass">{children}</main>
+        <aside className="auth-stage">
+          <span className="badge badge-dot">Tarmeem security</span>
+          <h2>{title}</h2>
+          <p>{copy}</p>
+          <div className="ring-stage">
+            <MendRing size={380} />
+            <SignalCards />
+          </div>
+        </aside>
       </div>
-      <aside className="auth-art">
-        <PixelField />
-        <div className="auth-art-copy"><h2>{title}</h2><p>{copy}</p></div>
-      </aside>
     </div>
   )
 }

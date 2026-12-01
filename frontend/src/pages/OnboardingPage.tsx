@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
+import { PixelHorizon } from '../components/visual/PixelHorizon'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { ApiError } from '../data/api'
@@ -42,10 +43,11 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="public">
-      <header className="public-nav"><BrandMark to="/onboarding" /><span className="muted small" style={{ marginLeft: 'auto' }}>{data?.user?.email}</span></header>
-      <main id="main" style={{ maxWidth: 620 }}>
-        <div className="stack">
+    <div className="auth">
+      <PixelHorizon />
+      <header className="auth-nav"><BrandMark to="/onboarding" /><span className="muted small" style={{ marginLeft: 'auto' }}>{data?.user?.email}</span></header>
+      <main id="main" className="onboarding">
+        <div className="stack auth-card glass">
           <div className="steps" aria-label={`Step ${step} of 2`}><span className="done" /><span className={step === 2 ? 'done' : ''} /></div>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
           {step === 1 ? (

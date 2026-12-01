@@ -1,34 +1,41 @@
-/* Colour plan: 60% ink, 30% steel, 10% mending pink (primary actions only). */
+/* Colour plan, 60/30/10:
+   60% night violet (backgrounds), 30% lavender mist (glass, borders, text),
+   10% mending pink, used only on the button you're meant to press. */
 :root {
   color-scheme: dark;
-  /* 60%: ink, the backgrounds */
-  --ink-900: #0a0f1a;
-  --ink-800: #0d1320;
-  --ink-700: #111a2b;
-  /* 30%: steel, surfaces, borders and text */
-  --steel-700: #1e2a40;
-  --steel-600: #2b3954;
-  --steel-500: #3d4d6c;
-  --steel-300: #8c9ab3;
-  --steel-200: #b8c3d6;
-  --steel-100: #d7deea;
-  --steel-50: #eef2f8;
-  /* 10%: the one colour that means "press me" */
+  /* 60%: night */
+  --ink-900: #08091a;
+  --ink-800: #0c0d1c;
+  --ink-700: #15152b;
+  --dusk: #2a2443;          /* the glow at the top of the sky */
+  /* 30%: lavender mist */
+  --steel-700: #212040;
+  --steel-600: #2f2d52;
+  --steel-500: #46436e;
+  --steel-300: #9b98ba;
+  --steel-200: #c4c1df;
+  --steel-100: #e5e3f3;
+  --steel-50: #f6f5fc;
+  --lavender: #b8b1ff;      /* the italic accent phrase */
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.07);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  /* 10%: press me */
   --mend: #ff5c8a;
   --mend-strong: #ff7aa0;
   --mend-ink: #2a0614;
-  /* Meaning colours, kept quiet so they never compete with the accent */
-  --sev-critical: #e0566b;
-  --sev-high: #e08a4f;
-  --sev-medium: #d6b453;
-  --sev-low: #6f9bd1;
-  --ok: #5fb49a;
+  /* Meaning colours, muted so they never compete with the accent */
+  --sev-critical: #ee6b82;
+  --sev-high: #ef9a63;
+  --sev-medium: #e2c46a;
+  --sev-low: #8aa8f0;
+  --ok: #6fcfae;
 
-  --font-display: "Bricolage Grotesque Variable", "Segoe UI", sans-serif;
-  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-accent: "Instrument Serif", Georgia, serif;
   --font-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
 
-  /* Type scale (1.25 ratio) */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -36,7 +43,7 @@
   --text-xl: 1.563rem;
   --text-2xl: 1.953rem;
   --text-3xl: 2.441rem;
-  --text-4xl: 3.052rem;
+  --text-4xl: 3.815rem;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -45,17 +52,18 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --space-8: 64px;
+  --space-8: 72px;
 
-  /* Radius follows hierarchy: big containers are softer, small controls tighter */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --focus: 0 0 0 3px rgba(184, 195, 214, 0.45);
+  /* Pills for things you press, soft corners for glass panels */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --focus: 0 0 0 3px rgba(184, 177, 255, 0.45);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --sidebar: 248px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

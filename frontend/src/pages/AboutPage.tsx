@@ -2,6 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ClipboardCheck, Cpu, KeyRound, Layers, ScanSearch, ShieldCheck } from 'lucide-react'
 import { PublicLayout } from '../components/layout/PublicLayout'
+import { EngineMarquee } from '../components/story/EngineMarquee'
+import { FeatureTabs } from '../components/story/FeatureTabs'
+import { RevealParagraph } from '../components/story/RevealParagraph'
+import { MendRing } from '../components/visual/MendRing'
+import { SignalCards } from '../components/visual/SignalCards'
 
 const CARDS = [
   { icon: ScanSearch, title: 'Six engines, one report', back: 'Python AST analysis, Bandit, JavaScript and TypeScript rules, an 80-pattern catalog, infrastructure checks and a secrets scanner all read your file. You get one deduplicated list, each finding tagged with the engine that caught it.' },
@@ -16,10 +21,30 @@ export default function AboutPage() {
   const [flipped, setFlipped] = useState<number | null>(null)
   return (
     <PublicLayout>
-      <section className="stack" style={{ maxWidth: 720 }}>
-        <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)' }}>We find security bugs and hand you the fix.</h1>
-        <p className="muted" style={{ fontSize: 'var(--text-lg)' }}>Tarmeem means "repair" in Arabic. We started it because security scanners are great at shouting and bad at helping. Ours tells you what's wrong in plain words and shows you the corrected code.</p>
+      <section className="hero">
+        <span className="badge badge-dot">Tarmeem means repair</span>
+        <h1>Find the bug. Ship the <span className="serif">fix.</span></h1>
+        <p>Tarmeem reads your Python, JavaScript, TypeScript and infrastructure files. <b>No noise. No wall of red.</b> Just what's wrong, why it matters, and the corrected code.</p>
+        <div className="row" style={{ justifyContent: 'center' }}>
+          <Link to="/signup" className="btn btn-primary">Create account</Link>
+          <a href="#how" className="btn btn-ghost">See how it works</a>
+        </div>
+        <div className="ring-stage"><MendRing size={360} /><SignalCards /></div>
       </section>
+
+      <section className="stack" style={{ gap: 'var(--space-7)' }}>
+        <RevealParagraph text="Most scanners want your attention: a wall of red, a thousand warnings, one more dashboard to babysit. Tarmeem wants your code fixed. Six engines read every file, agree on what is real, and hand you the corrected line, so a person can approve it and move on." />
+        <div className="grid-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+          <div className="stat"><strong>6</strong><span>engines read every file, each finding says which one saw it</span></div>
+          <div className="stat"><strong>100</strong><span>vulnerability types, every one with a ready fix</span></div>
+          <div className="stat"><strong>0</strong><span>changes applied without a person saying yes</span></div>
+        </div>
+      </section>
+
+      <EngineMarquee />
+
+      <div id="how"><FeatureTabs /></div>
+
       <section aria-label="What we do" className="stack">
         <p className="muted small">Click a card to read more.</p>
         <div className="flip-grid">

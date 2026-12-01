@@ -47,7 +47,7 @@ export default function LoginPage() {
 
   const askCode = state.needCode
   return (
-    <AuthLayout title="Every broken pixel is a line someone can fix." copy="Sign in to see what changed since your last scan and which fixes are waiting for your review.">
+    <AuthLayout title={<>Broken code, quietly <span className="serif">mended.</span></>} copy="Sign in to see what changed since your last scan and which fixes are waiting for your review.">
       <div className="stack" style={{ gap: 6 }}>
         <h1>{askCode ? 'Enter your code' : 'Welcome back'}</h1>
         <p className="lead">{askCode ? 'Open your authenticator app and type the 6-digit code, or use a backup code.' : 'Sign in to your Tarmeem workspace.'}</p>

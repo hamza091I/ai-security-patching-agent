@@ -7,14 +7,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const { data } = useSession()
   return (
     <div className="public">
-      <header className="public-nav">
+      <header className="auth-nav public-nav-bar">
         <BrandMark to={data?.authenticated ? '/app' : '/'} />
         <nav aria-label="Site">
-          <Link className="btn btn-ghost btn-sm" to="/about">About</Link>
-          <Link className="btn btn-ghost btn-sm" to="/contact">Contact</Link>
+          <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
           {data?.authenticated
-            ? <Link className="btn btn-primary btn-sm" to="/app">Open workspace</Link>
-            : <><Link className="btn btn-ghost btn-sm" to="/login">Sign in</Link><Link className="btn btn-primary btn-sm" to="/signup">Create account</Link></>}
+            ? <Link className="btn btn-sm" to="/app">Open workspace</Link>
+            : <><Link to="/login">Sign in</Link><Link className="btn btn-sm" to="/signup">Create account</Link></>}
         </nav>
       </header>
       <main id="main">{children}</main>

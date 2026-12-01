@@ -20,7 +20,7 @@ export default function ResetPasswordPage() {
     }
   }, {})
   return (
-    <AuthLayout title="A fresh start for your account." copy="Choose a long password you don't use anywhere else. All your other sessions will be signed out.">
+    <AuthLayout title={<>A fresh <span className="serif">start.</span></>} copy="Choose a long password you don't use anywhere else. All your other sessions will be signed out.">
       <h1>Choose a new password</h1>
       {state.done ? (
         <><div className="alert alert-ok" role="status">Password updated. You can sign in now.</div>
