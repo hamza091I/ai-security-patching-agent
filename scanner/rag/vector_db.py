@@ -6,6 +6,7 @@ installed, callers transparently fall back to the deterministic store.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -37,6 +38,19 @@ def _load_records(dataset_path: str | Path | None = None) -> list[dict[str, Any]
     except (OSError, ValueError):
         raw = []
     return [_normalise(record) for record in raw if isinstance(record, dict)]
+
+
+def _record_id(record: dict[str, Any]) -> str:
+    """Stable, unique ID for a record: CWE id + hash of its content.
+
+    The same record always gets the same ID (safe across restarts), while two
+    different records sharing a CWE get different IDs (no Chroma duplicate-ID error).
+    """
+    content = "\x1f".join(
+        record[key] for key in ("title", "vulnerable_example", "secure_example", "explanation")
+    )
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
+    return f"{record['cwe_id'] or 'record'}-{digest}"
 
 
 class KnowledgeStore:
@@ -109,18 +123,30 @@ class ChromaKnowledgeStore(KnowledgeStore):
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:
             raise RuntimeError("Chroma backend requires chromadb and sentence-transformers") from exc
-        self.records = [_normalise(record) for record in (records if records is not None else _load_records(dataset_path))]
+
+        normalised = [_normalise(r) for r in (records if records is not None else _load_records(dataset_path))]
+        unique: dict[str, dict[str, Any]] = {}
+        for record in normalised:
+            unique.setdefault(_record_id(record), record)  # drop exact duplicates
+        self.records = list(unique.values())
+
         self.model = SentenceTransformer(os.getenv("RAG_EMBEDDING_MODEL", "all-MiniLM-L6-v2"))
         client = chromadb.PersistentClient(path=persist_directory or os.getenv("RAG_CHROMA_PATH", "chroma_db"))
         self.collection = client.get_or_create_collection(name="security_knowledge_base")
-        if self.records and self.collection.count() == 0:
-            documents = [" ".join(record.values()) for record in self.records]
-            self.collection.add(
-                ids=[record["cwe_id"] or f"record-{index}" for index, record in enumerate(self.records)],
-                documents=documents,
-                embeddings=self.model.encode(documents).tolist(),
-                metadatas=self.records,
-            )
+
+        if unique:
+            ids = list(unique)
+            existing = set(self.collection.get(ids=ids)["ids"])
+            new_ids = [i for i in ids if i not in existing]
+            if new_ids:
+                new_records = [unique[i] for i in new_ids]
+                documents = [" ".join(r.values()) for r in new_records]
+                self.collection.upsert(
+                    ids=new_ids,
+                    documents=documents,
+                    embeddings=self.model.encode(documents).tolist(),
+                    metadatas=new_records,
+                )
 
     def count(self) -> int:
         return len(self.records)
