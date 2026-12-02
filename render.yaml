@@ -45,7 +45,11 @@ services:
         value: django.core.mail.backends.smtp.EmailBackend
       - key: EMAIL_HOST_USER
         value: tarmeem.official@gmail.com
-      - key: EMAIL_HOST_PASSWORD      # the Gmail "App password" (16 letters). Render asks you for it.
+      - key: EMAIL_HOST_PASSWORD      # the Gmail "App password" (16 letters). Only used on paid plans.
+        sync: false
+      # The free plan blocks SMTP, so Gmail can't connect. With this key set, email goes
+      # through Brevo's HTTPS API instead (free: 300 a day). See docs/GO_LIVE.md.
+      - key: BREVO_API_KEY
         sync: false
       - key: DEMO_EMAIL               # optional: an account you can sign in with right away
         sync: false

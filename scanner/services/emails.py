@@ -1,11 +1,29 @@
-"""Every email the app sends. Sending happens in the background worker."""
+"""Every email the app sends. Sending happens in the background worker.
+
+Without a worker (small hosts run tasks inline), email goes out on a side thread
+so the person never waits for the mail server.
+"""
+import threading
+
 from django.conf import settings
+from django.db import connection
 
 from scanner.tasks import send_email_task
 
 
+def _send_in_background(args):
+    try:
+        send_email_task.apply(args=args)
+    finally:
+        connection.close()  # this thread opened its own database connection
+
+
 def _queue(subject, body, to, reply_to=None):
-    send_email_task.delay(subject, body, list(to), reply_to)
+    args = (subject, body, list(to), reply_to)
+    if settings.CELERY_TASK_ALWAYS_EAGER and not settings.TESTING:
+        threading.Thread(target=_send_in_background, args=(args,), daemon=True).start()
+    else:
+        send_email_task.delay(*args)
 
 
 def send_password_reset(email, link):

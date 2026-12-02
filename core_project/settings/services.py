@@ -10,6 +10,10 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 EMAIL_TIMEOUT = env_int("EMAIL_TIMEOUT", 10)
+# Hosts that block SMTP (Render free plan): send through Brevo's HTTPS API instead.
+BREVO_API_KEY = env("BREVO_API_KEY")
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "scanner.services.brevo_email.BrevoEmailBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Tarmeem <tarmeem.official@gmail.com>")
 CONTACT_INBOX = env("CONTACT_INBOX", "tarmeem.official@gmail.com")
 
