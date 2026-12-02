@@ -9,7 +9,9 @@ if [ "${RUN_MIGRATIONS_ON_START:-0}" = "1" ]; then
   python manage.py load_knowledge
 fi
 if [ -n "${DEMO_EMAIL:-}" ] && [ -n "${DEMO_PASSWORD:-}" ]; then
-  python manage.py create_demo_account --email "$DEMO_EMAIL" --password "$DEMO_PASSWORD"
+  # A bad demo password should not take the whole site down: warn and keep starting.
+  python manage.py create_demo_account --email "$DEMO_EMAIL" --password "$DEMO_PASSWORD" \
+    || echo "Demo account was not created. Fix DEMO_EMAIL / DEMO_PASSWORD (12+ characters) and redeploy."
 fi
 # --timeout kills stuck requests, --max-requests recycles workers to cap any slow memory leak.
 exec gunicorn core_project.wsgi:application --bind "0.0.0.0:${PORT:-8000}" \
