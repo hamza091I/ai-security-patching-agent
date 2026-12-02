@@ -1,5 +1,5 @@
 # Turn these on only when you need them (see docs/ARCHITECTURE.md -> Observability).
-sentry-sdk[django]==2.47.0
+sentry-sdk[django]==2.77.0
 opentelemetry-distro==0.66b2
 opentelemetry-exporter-otlp==1.45.3
 opentelemetry-instrumentation-django==0.66b2
