@@ -20,6 +20,9 @@ You need about 15 minutes. Everything happens in the browser.
    - `DEMO_PASSWORD`: a strong password, 12+ characters with capitals, numbers and a symbol.
 5. Press **Apply**. The first build takes 5 to 10 minutes. When `tarmeem` says **Live**, open
    **https://tarmeem.onrender.com** (Render shows the exact link at the top of the service).
+   If the name `tarmeem` is taken, Render adds a few letters (for example `tarmeem-6wm0.onrender.com`).
+   That works without changes. If the demo account is missing, its password was too short: change
+   `DEMO_PASSWORD` in the service's **Environment** tab and press **Save, rebuild, and deploy**.
 
 ## Free plan notes
 
