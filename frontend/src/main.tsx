@@ -17,14 +17,17 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ToastProvider } from './components/ui/Toast'
 import { queryClient } from './data/queryClient'
 import { startRum } from './data/rum'
+import { I18nProvider } from './i18n/I18nProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <BrowserRouter><App /></BrowserRouter>
-        </ToastProvider>
+        <I18nProvider>
+          <ToastProvider>
+            <BrowserRouter><App /></BrowserRouter>
+          </ToastProvider>
+        </I18nProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   </StrictMode>,
