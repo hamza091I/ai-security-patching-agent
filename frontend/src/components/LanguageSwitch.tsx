@@ -8,7 +8,7 @@ export function LanguageSwitch({ className = 'btn btn-ghost btn-sm' }: { classNa
   return (
     <button type="button" className={className} onClick={() => setLang(next)} lang={next}
       aria-label={next === 'ar' ? 'التبديل إلى العربية' : 'Switch to English'}>
-      <Languages size={16} aria-hidden /> {next === 'ar' ? 'العربية' : 'English'}
+      <Languages size={16} aria-hidden /> <span className="hide-on-phone">{next === 'ar' ? 'العربية' : 'English'}</span>
     </button>
   )
 }

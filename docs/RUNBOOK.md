@@ -15,6 +15,8 @@ Without Docker: run Postgres 16 (with pgvector) and Redis yourself, then
 
 ## Deploy (Render + Cloudflare)
 
+First time? Follow the click-by-click guide: [GO_LIVE.md](GO_LIVE.md).
+
 1. Render: "New > Blueprint", pick this repo. `render.yaml` creates the web app (2 instances),
    the worker, Postgres and Redis in Frankfurt. Fill the `sync: false` secrets.
 2. Domain: buy it (e.g. `tarmeem.app`), add it to Cloudflare, point DNS to Render with the proxy on (orange cloud).

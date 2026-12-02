@@ -49,6 +49,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 [dir="rtl"] .serif { font-family: "Amiri", "Instrument Serif", serif; font-style: normal; }
 [dir="rtl"] body { line-height: 1.7; }
+/* The closed mobile menu waits just off screen; never let it make the page scroll sideways. */
+html, body { overflow-x: clip; }
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 /* Code, emails and file names always read left to right, even inside Arabic text. */
 pre, code, [dir="ltr"] { unicode-bidi: isolate; }

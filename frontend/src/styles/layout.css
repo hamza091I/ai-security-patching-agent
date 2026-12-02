@@ -63,6 +63,8 @@
 .auth-switch { color: var(--steel-300); font-size: var(--text-sm); }
 
 @media (max-width: 960px) {
+  .hide-on-phone { display: none; }
+  .topbar { gap: var(--space-2); }
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: fixed; z-index: 40; inset-inline-start: 0; width: min(300px, 86vw); translate: calc(-100% * var(--dir-sign)) 0; transition: translate 0.2s var(--ease); }
   .sidebar.open { translate: 0 0; box-shadow: 20px 0 60px rgba(0,0,0,0.5); }

@@ -8,6 +8,7 @@ import { useSession } from './data/session'
 // in parallel with React instead of after it (one less round trip on slow networks).
 import Login from './pages/LoginPage'
 import Signup from './pages/SignupPage'
+import { usePageTitle } from './hooks/usePageTitle'
 
 // Every page is its own JavaScript file, downloaded only when someone opens it.
 const page = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load)
@@ -44,6 +45,7 @@ function Start() {
 }
 
 export function App() {
+  usePageTitle()
   return (
     <Suspense fallback={<div className="page"><SkeletonRows rows={5} /></div>}>
       <Routes>

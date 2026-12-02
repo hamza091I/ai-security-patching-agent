@@ -20,7 +20,7 @@ export function AppShell() {
       <div className="main">
         <header className="topbar">
           <button className="btn btn-ghost btn-sm menu-toggle" onClick={() => setOpen(true)} aria-label={t('Open menu')}><Menu size={18} /></button>
-          <span className="muted small">{data?.workspace?.name}</span>
+          <span className="muted small hide-on-phone">{data?.workspace?.name}</span>
           <span className="spacer" />
           <LanguageSwitch />
           <Link to="/app/scan" className="btn btn-primary btn-sm">{t('Scan code')}</Link>
