@@ -10,6 +10,7 @@ import { startOAuth, useAddIntegration, useIntegrations, useSync } from '../data
 import { useT } from '../i18n/I18nProvider'
 import { tk } from '../i18n/translate'
 
+const DONE = tk('Done.')
 const RESULT_TEXT: Record<string, string> = { connected: tk('Repository connected.'), denied: tk('Access was not granted on the provider side.'), expired: tk('That connection link expired. Try again.'), failed: tk("The provider didn't accept the connection. Try again.") }
 
 export default function IntegrationsPage() {
@@ -36,7 +37,7 @@ export default function IntegrationsPage() {
   return (
     <div className="page">
       <PageHead title={t('Repositories')} intro={t('Connect GitHub or GitLab. Pushes and pull requests get scanned automatically and results come back as PR comments.')} />
-      {result && <div className={`alert ${result === 'connected' ? 'alert-ok' : 'alert-error'}`} role="status">{t(RESULT_TEXT[result] ?? 'Done.')}</div>}
+      {result && <div className={`alert ${result === 'connected' ? 'alert-ok' : 'alert-error'}`} role="status">{t(RESULT_TEXT[result] || DONE)}</div>}
       {isAdmin && (
         <form className="panel" onSubmit={submit}>
           <h2>{t('Add a repository')}</h2>

@@ -48,7 +48,7 @@ export default function OnboardingPage() {
   return (
     <div className="auth">
       <PixelHorizon />
-      <header className="auth-nav"><BrandMark to="/onboarding" /><span className="muted small" style={{ marginLeft: 'auto' }}>{data?.user?.email}</span></header>
+      <header className="auth-nav"><BrandMark to="/onboarding" /><span className="muted small" dir="ltr" style={{ marginInlineStart: 'auto' }}>{data?.user?.email}</span></header>
       <main id="main" className="onboarding">
         <div className="stack auth-card glass">
           <div className="steps" aria-label={t('Step {step} of 2', { step })}><span className="done" /><span className={step === 2 ? 'done' : ''} /></div>

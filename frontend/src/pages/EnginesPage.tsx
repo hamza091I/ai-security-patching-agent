@@ -38,7 +38,7 @@ export default function EnginesPage() {
             <Segments counts={e.severity} />
             {e.top_cwes.length > 0 && (
               <div className="small"><strong>{t('Most common')}</strong>
-                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{e.top_cwes.map((c) => <li key={c.cwe_id}>{c.title} (<span dir="ltr">{c.cwe_id}</span>): {c.count}</li>)}</ul>
+                <ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>{e.top_cwes.map((c) => <li key={c.cwe_id}>{c.title} (<span dir="ltr">{c.cwe_id}</span>): {c.count}</li>)}</ul>
               </div>
             )}
             <p className="small muted">{t('Languages: {list}.', { list: e.languages.join(', ') })} {e.last_seen ? t('Last finding {when}.', { when: timeAgo(e.last_seen) }) : t('No findings yet.')}</p>

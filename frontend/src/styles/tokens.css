@@ -31,8 +31,8 @@
   --sev-low: #8aa8f0;
   --ok: #6fcfae;
 
-  --font-display: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Instrument Sans Variable", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans Variable", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
   --font-accent: "Instrument Serif", Georgia, serif;
   --font-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
 

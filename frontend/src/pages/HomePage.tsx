@@ -21,7 +21,7 @@ export default function HomePage() {
   const first = session?.user?.name?.split(' ')[0]
   const stats = data?.stats
   const hour = new Date().getHours()
-  const greeting = t(hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening')
+  const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening')
   const open = stats?.open_findings ?? 0
 
   const checklist = [

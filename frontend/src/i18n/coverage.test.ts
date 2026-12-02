@@ -30,6 +30,11 @@ describe('Arabic translations', () => {
     expect(missing).toEqual([])
   })
 
+  it('only passes plain text or a known label to t(), so the checker can see it', () => {
+    const risky = sourceFiles(SRC).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\bt\((?:(?!\s*['"])[^)]*\?\s*['"]|\s*`)/g)].map((m) => `${file}: ${m[0]}`))
+    expect(risky).toEqual([])
+  })
+
   it('keeps the same {placeholders} in every translation', () => {
     const broken = Object.entries(arabic).filter(([en, ar]) => placeholders(en).join() !== placeholders(ar).join())
     expect(broken).toEqual([])

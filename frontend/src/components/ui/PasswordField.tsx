@@ -15,7 +15,7 @@ export function PasswordField({ label, error, below, ...input }: Props) {
     <div className="field">
       <label htmlFor={id}><span>{label}</span></label>
       <div className="input-wrap">
-        <input id={id} className="input" dir="ltr" type={visible ? 'text' : 'password'} aria-invalid={error ? true : undefined}
+        <input id={id} className="input" type={visible ? 'text' : 'password'} aria-invalid={error ? true : undefined}
           onKeyDown={caps.onKeyDown} onKeyUp={caps.onKeyUp} onBlur={caps.clear} {...input} />
         <button type="button" className="input-icon-btn" onClick={() => setVisible((v) => !v)}
           aria-label={visible ? t('Hide password') : t('Show password')} aria-pressed={visible}>

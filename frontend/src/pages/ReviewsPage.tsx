@@ -8,6 +8,7 @@ import { useCan } from '../data/session'
 import { useT } from '../i18n/I18nProvider'
 import { tk } from '../i18n/translate'
 
+const REGRESSION_LABEL: Record<string, string> = { PASSED: tk('passed'), FAILED: tk('failed'), NOT_RUN: tk('not run') }
 const TABS = [['DRAFT', tk('Waiting for review')], ['APPROVED', tk('Approved')], ['REJECTED', tk('Rejected')]] as const
 
 /** Human in the loop: every suggested fix waits here until an admin decides. Nothing is applied automatically. */
@@ -36,7 +37,7 @@ function ReviewItem({ item }: { item: Review }) {
   const [showFiles, setShowFiles] = useState(false)
   const { t } = useT()
   const act = (decision: 'APPROVE' | 'REJECT') => decide.mutate({ id: item.id, decision }, {
-    onSuccess: (r) => toast(decision === 'APPROVE' ? t(r.regression_status === 'PASSED' ? 'Approved. Regression check passed.' : 'Approved. Regression check needs a look.') : t('Fix rejected.')),
+    onSuccess: (r) => toast(decision === 'REJECT' ? t('Fix rejected.') : r.regression_status === 'PASSED' ? t('Approved. Regression check passed.') : t('Approved. Regression check needs a look.')),
     onError: (e) => toast(t(e.message), 'error'),
   })
   const result = item.regression_result ?? {}
@@ -44,7 +45,7 @@ function ReviewItem({ item }: { item: Review }) {
     <article className="panel">
       <div className="spread">
         <div><h3 dir="ltr">{item.filename}</h3><p className="small muted">{t('Requested by {who}', { who: item.requested_by ?? t('someone') })} {timeAgo(item.created_at)}{item.decided_by ? t(', decided by {who}', { who: item.decided_by }) : ''}</p></div>
-        {item.status !== 'DRAFT' && <span className={`badge ${item.regression_status === 'PASSED' ? 'badge-ok' : 'sev-medium'}`}>{t('Regression check: {status}', { status: t(item.regression_status === 'PASSED' ? 'passed' : item.regression_status === 'FAILED' ? 'failed' : 'not run') })}</span>}
+        {item.status !== 'DRAFT' && <span className={`badge ${item.regression_status === 'PASSED' ? 'badge-ok' : 'sev-medium'}`}>{t('Regression check: {status}', { status: t(REGRESSION_LABEL[item.regression_status] || REGRESSION_LABEL.NOT_RUN) })}</span>}
       </div>
       {item.changes.length > 0 ? (
         <ul className="small" dir="ltr" style={{ margin: 0, paddingInlineStart: 18 }}>{item.changes.map((c, i) => <li key={i}><strong>{c.cwe_id}</strong> {c.description}</li>)}</ul>
