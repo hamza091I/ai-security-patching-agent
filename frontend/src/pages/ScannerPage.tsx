@@ -11,6 +11,8 @@ import { useRequestReview } from '../data/reviews'
 import { Language, LANGUAGES, SAMPLES } from '../data/samples'
 import { useRunScan } from '../data/scans'
 import { useCan } from '../data/session'
+import { useT } from '../i18n/I18nProvider'
+import { labelFor, SEVERITY_LABEL } from '../i18n/labels'
 
 const ORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
 
@@ -24,6 +26,7 @@ export default function ScannerPage() {
   const review = useRequestReview()
   const toast = useToast()
   const canScan = useCan('DEVELOPER')
+  const { t } = useT()
 
   const pick = (value: string) => {
     const lang = LANGUAGES.find((l) => l.id === value)!
@@ -38,25 +41,25 @@ export default function ScannerPage() {
   const engines = useMemo(() => Object.entries(result?.engines ?? {}).filter(([, n]) => n > 0), [result])
 
   const sendToReview = () => review.mutate({ code, filename, scan_id: result?.scan_id }, {
-    onSuccess: () => toast('Fix sent for review. An admin can approve it under Fix reviews.'),
-    onError: (e) => toast(e.message, 'error'),
+    onSuccess: () => toast(t('Fix sent for review. An admin can approve it under Fix reviews.')),
+    onError: (e) => toast(t(e.message), 'error'),
   })
 
   return (
     <div className="page">
-      <PageHead title="Scan code" intro="Pick a language to load a sample with real bugs, or paste your own file. Nothing you paste is ever run." />
+      <PageHead title={t('Scan code')} intro={t('Pick a language to load a sample with real bugs, or paste your own file. Nothing you paste is ever run.')} />
       <div className="scanner-grid">
         <CodeEditor code={code} onChange={setCode} filename={filename} onFilename={setFilename} flagged={flagged} />
         <aside className="stack">
-          <Select label="Language" value={language} onChange={pick}
+          <Select label={t('Language')} value={language} onChange={pick}
             options={LANGUAGES.map((l) => ({ value: l.id, label: l.label, color: l.color, note: l.engines }))} />
-          <Button variant="primary" wide loading={scan.isPending} loadingText="Scanning" disabled={!code.trim() || !canScan}
-            onClick={() => scan.mutate({ code, filename, engine: language })}>Scan code</Button>
-          {!canScan && <p className="small muted">Viewers can read results but not run scans.</p>}
-          <Button variant="ghost" size="sm" onClick={() => pick(language)}><RotateCcw size={14} /> Reset to sample</Button>
+          <Button variant="primary" wide loading={scan.isPending} loadingText={t('Scanning')} disabled={!code.trim() || !canScan}
+            onClick={() => scan.mutate({ code, filename, engine: language })}>{t('Scan code')}</Button>
+          {!canScan && <p className="small muted">{t('Viewers can read results but not run scans.')}</p>}
+          <Button variant="ghost" size="sm" onClick={() => pick(language)}><RotateCcw size={14} /> {t('Reset to sample')}</Button>
           <div className="panel small">
-            <strong>What happens</strong>
-            <p className="muted">Engines read the file, each finding gets a CWE, a severity and a suggested patch. A person approves fixes before anything changes.</p>
+            <strong>{t('What happens')}</strong>
+            <p className="muted">{t('Engines read the file, each finding gets a CWE, a severity and a suggested patch. A person approves fixes before anything changes.')}</p>
           </div>
         </aside>
       </div>
@@ -67,15 +70,15 @@ export default function ScannerPage() {
         <section className="stack" aria-live="polite">
           <div className="spread">
             <div>
-              <h2>{result.summary.total_findings ? `${result.summary.total_findings} things to fix` : 'No problems found'}</h2>
-              <p className="muted small">Scanned in {Math.round(result.summary.duration_ms)} ms. Findings per engine (one finding can be confirmed by several):</p>
+              <h2>{result.summary.total_findings ? t('{count} things to fix', { count: result.summary.total_findings }) : t('No problems found')}</h2>
+              <p className="muted small">{t('Scanned in {ms} ms. Findings per engine (one finding can be confirmed by several):', { ms: Math.round(result.summary.duration_ms) })}</p>
               <div className="row" style={{ marginTop: 6 }}>{engines.map(([e, n]) => <span key={e} className="row" style={{ gap: 4 }}><EngineBadge engine={e} /><small className="muted">{n}</small></span>)}</div>
             </div>
             <div className="row">
-              <select className="input" style={{ width: 160, minHeight: 38 }} aria-label="Filter by severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                <option value="all">All severities</option>{['critical', 'high', 'medium', 'low'].map((s) => <option key={s} value={s}>{s}</option>)}
+              <select className="input" style={{ width: 160, minHeight: 38 }} aria-label={t('Filter by severity')} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                <option value="all">{t('All severities')}</option>{['critical', 'high', 'medium', 'low'].map((s) => <option key={s} value={s}>{t(labelFor(SEVERITY_LABEL, s))}</option>)}
               </select>
-              {result.is_vulnerable && <Button loading={review.isPending} loadingText="Sending" onClick={sendToReview}>Send fix for review</Button>}
+              {result.is_vulnerable && <Button loading={review.isPending} loadingText={t('Sending')} onClick={sendToReview}>{t('Send fix for review')}</Button>}
             </div>
           </div>
           {findings.map((f) => (
@@ -84,12 +87,12 @@ export default function ScannerPage() {
           ))}
           {result.patch.changes.length > 0 && (
             <details className="panel">
-              <summary className="row" style={{ cursor: 'pointer' }}><FileCode2 size={16} /> Full patched file ({result.patch.changes.length} automatic changes)</summary>
-              <ul className="small">{result.patch.changes.map((c, i) => <li key={i}>{c.cwe_id}: {c.description}</li>)}</ul>
-              <pre className="explain" style={{ overflowX: 'auto' }}>{result.patched_code}</pre>
+              <summary className="row" style={{ cursor: 'pointer' }}><FileCode2 size={16} /> {t('Full patched file ({count} automatic changes)', { count: result.patch.changes.length })}</summary>
+              <ul className="small" dir="ltr">{result.patch.changes.map((c, i) => <li key={i}>{c.cwe_id}: {c.description}</li>)}</ul>
+              <pre className="explain" dir="ltr" style={{ overflowX: 'auto' }}>{result.patched_code}</pre>
             </details>
           )}
-          <p className="small muted">See every finding across scans on the <Link to="/app/findings">Findings</Link> page.</p>
+          <p className="small muted">{t('See every finding across scans on the')} <Link to="/app/findings">{t('Findings')}</Link> {t('page.')}</p>
         </section>
       )}
     </div>

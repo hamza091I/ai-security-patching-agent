@@ -8,6 +8,7 @@ you a patch that a person approves before it ships.
 * **A fix for every finding**: your exact line rewritten when possible, otherwise the safe pattern for that CWE and language.
 * **People stay in charge**: fixes wait in a review queue; approving re-scans the patched file.
 * **Built for teams**: workspaces, roles, invites, API keys for CI, GitHub/GitLab integration with PR comments and SARIF, audit log.
+* **English and Arabic**: the whole app, including right-to-left layout.
 * **Production basics done properly**: Postgres with row level security, Redis caching and rate limits, background jobs, 2FA, SSO, CSP, backups, CI/CD with rollback.
 
 ## Quick start
@@ -22,6 +23,7 @@ Open http://localhost, create an account, name your workspace, and press **Scan 
 ## Docs
 
 * [Architecture](docs/ARCHITECTURE.md): how it's built, security, reliability, data model
+* [Go live](docs/GO_LIVE.md): put it online for free, step by step
 * [Runbook](docs/RUNBOOK.md): run, deploy, roll back, back up, debug
 * [Performance](docs/PERFORMANCE.md): measured before/after numbers
 * API reference: `/api/docs/` on a running server
@@ -30,7 +32,7 @@ Open http://localhost, create an account, name your workspace, and press **Scan 
 ## Tests
 
 ```bash
-python manage.py test scanner            # 145 backend tests (needs Postgres + pgvector)
+python manage.py test scanner            # 151 backend tests (needs Postgres + pgvector)
 cd frontend && npm test && npm run build # unit tests and production build
 ```
 

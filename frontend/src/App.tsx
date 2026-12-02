@@ -8,12 +8,16 @@ import { useSession } from './data/session'
 // in parallel with React instead of after it (one less round trip on slow networks).
 import Login from './pages/LoginPage'
 import Signup from './pages/SignupPage'
+import { usePageTitle } from './hooks/usePageTitle'
 
 // Every page is its own JavaScript file, downloaded only when someone opens it.
 const page = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load)
 const ForgotPassword = page(() => import('./pages/ForgotPasswordPage'))
 const ResetPassword = page(() => import('./pages/ResetPasswordPage'))
 const VerifyEmail = page(() => import('./pages/VerifyEmailPage'))
+const CheckEmail = page(() => import('./pages/CheckEmailPage'))
+const Terms = page(() => import('./pages/TermsPage'))
+const Privacy = page(() => import('./pages/PrivacyPage'))
 const Welcome = page(() => import('./pages/WelcomePage'))
 const Onboarding = page(() => import('./pages/OnboardingPage'))
 const About = page(() => import('./pages/AboutPage'))
@@ -41,6 +45,7 @@ function Start() {
 }
 
 export function App() {
+  usePageTitle()
   return (
     <Suspense fallback={<div className="page"><SkeletonRows rows={5} /></div>}>
       <Routes>
@@ -50,6 +55,9 @@ export function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/check-email" element={<CheckEmail />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/welcome" element={<RequireAuth allowNoWorkspace><Welcome /></RequireAuth>} />

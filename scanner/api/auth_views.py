@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from scanner.api.auth_forms import LoginForm, SignupForm
 from scanner.api.common import fail, load_context
 from scanner.services import audit, sso, workspaces
-from scanner.services.account_tokens import send_verification
+from scanner.services.account_tokens import is_verified, mark_verified, send_verification
 from scanner.services.audit import client_ip
 from scanner.services.captcha import captcha_enabled, captcha_passed
 from scanner.models import TwoFactorDevice
@@ -36,7 +36,8 @@ def session_payload(request):
     return {
         "authenticated": True,
         "user": {"id": user.id, "email": user.email, "name": user.get_full_name() or user.email.split("@")[0],
-                 "two_factor": bool(device and device.is_on), "has_password": user.has_usable_password()},
+                 "two_factor": bool(device and device.is_on), "has_password": user.has_usable_password(),
+                 "email_verified": request.session.get("email_verified") or is_verified(user)},
         "workspace": {"id": membership.organization_id, "name": membership.organization.name,
                       "slug": membership.organization.slug, "plan": membership.organization.plan,
                       "role": membership.role} if membership else None,
@@ -104,9 +105,13 @@ class SignupView(APIView):
                 joined = workspaces.accept_invite(user, data.get("invite"), request) if data.get("invite") else None
         except IntegrityError:
             return fail("An account with this email already exists. Try signing in.", "email_taken", 409)
-        send_verification(user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return Response({"status": "success", "needs_onboarding": joined is None,
+        if joined:
+            mark_verified(user)  # the invite link already went to this inbox
+            request.session["email_verified"] = True
+        else:
+            send_verification(user)
+        return Response({"status": "success", "needs_onboarding": joined is None, "email_verified": joined is not None,
                          "workspace": joined.name if joined else None}, status=201)
 
 

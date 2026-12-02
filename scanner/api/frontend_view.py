@@ -22,6 +22,8 @@ def _cached_index():
 @ensure_csrf_cookie
 def spa(request, *args, **kwargs):
     html = _read_index() if settings.DEBUG else _cached_index()  # dev: pick up every rebuild
+    # Link previews (WhatsApp, LinkedIn) need absolute URLs, which depend on the domain.
+    html = html.replace("%PUBLIC_BASE_URL%", settings.PUBLIC_BASE_URL)
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"  # always revalidate; the hashed assets are what get cached
     return response

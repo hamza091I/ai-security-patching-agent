@@ -4,6 +4,8 @@ import { BrandMark } from '../BrandMark'
 import { MendRing } from '../visual/MendRing'
 import { PixelHorizon } from '../visual/PixelHorizon'
 import { SignalCards } from '../visual/SignalCards'
+import { useT } from '../../i18n/I18nProvider'
+import { LanguageSwitch } from '../LanguageSwitch'
 
 /**
  * Sign in / sign up: pixel dusk across the whole screen, the form in a glass card
@@ -11,21 +13,23 @@ import { SignalCards } from '../visual/SignalCards'
  */
 export function AuthLayout({ children, title, copy }: { children: ReactNode; title: ReactNode; copy: string }) {
   const onSignup = useLocation().pathname.startsWith('/signup')
+  const { t } = useT()
   return (
     <div className="auth">
       <PixelHorizon />
       <header className="auth-nav">
         <BrandMark to="/" />
         <nav aria-label="Site">
-          <Link to="/about">About</Link>
-          <Link to="/contact">Contact</Link>
-          <Link className="btn btn-sm" to={onSignup ? '/login' : '/signup'}>{onSignup ? 'Sign in' : 'Create account'}</Link>
+          <Link to="/about">{t('About')}</Link>
+          <Link to="/contact">{t('Contact')}</Link>
+          <LanguageSwitch />
+          <Link className="btn btn-sm" to={onSignup ? '/login' : '/signup'}>{onSignup ? t('Sign in') : t('Create account')}</Link>
         </nav>
       </header>
       <div className="auth-grid">
         <main id="main" className="auth-card glass">{children}</main>
         <aside className="auth-stage">
-          <span className="badge badge-dot">Tarmeem security</span>
+          <span className="badge badge-dot">{t('Tarmeem security')}</span>
           <h2>{title}</h2>
           <p>{copy}</p>
           <div className="ring-stage">

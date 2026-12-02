@@ -3,10 +3,12 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-from scanner.api import health_views, sso_views
+from scanner.api import health_views, seo_views, sso_views
 from scanner.api.frontend_view import spa
 
 urlpatterns = [
+    path("robots.txt", seo_views.robots, name="robots"),
+    path("sitemap.xml", seo_views.sitemap, name="sitemap"),
     path("health/", health_views.health, name="health"),
     path("ready/", health_views.ready, name="ready"),
     path("metrics/", health_views.metrics, name="metrics"),

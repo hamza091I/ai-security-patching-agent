@@ -14,10 +14,16 @@ from django.conf import settings
 from core_project.env import env_list
 
 
+def _as_fernet(secret):
+    """Use a real Fernet key as is; turn any other random string into one."""
+    try:
+        return Fernet(secret.encode())
+    except ValueError:
+        return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode("utf-8")).digest()))
+
+
 def _fernet():
-    keys = [Fernet(key.encode()) for key in env_list("FIELD_ENCRYPTION_KEYS")]
-    if not keys:
-        keys = [Fernet(base64.urlsafe_b64encode(hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest()))]
+    keys = [_as_fernet(key) for key in env_list("FIELD_ENCRYPTION_KEYS")] or [_as_fernet(settings.SECRET_KEY)]
     return MultiFernet(keys)
 
 

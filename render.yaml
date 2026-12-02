@@ -1,84 +1,67 @@
-# Render blueprint: web app, background worker, Postgres (pgvector) and Redis,
-# all in one region so the app sits right next to its database.
-# Cloudflare goes in front for the custom domain, CDN, WAF and DDoS protection.
-previews:
-  generation: off
-
+# Render setup (read automatically when you create a "Blueprint" from this repo).
+# Everything here is on Render's FREE plan, so the live link costs nothing.
+#
+# Free plan limits, and how to lift them later from the Render dashboard:
+# - The web app sleeps after 15 idle minutes; the first visit after that takes ~1 minute.
+#   Fix: change the web service to the "Starter" plan.
+# - The free database is deleted after 30 days. Fix: upgrade it to "Basic" before then.
+# - There is no separate background worker; jobs run inside the web app (RUN_TASKS_INLINE).
+#   Fix: on paid plans, add a worker with: celery -A core_project worker -B
 services:
   - type: web
-    name: tarmeem-web
+    name: tarmeem                 # gives you https://tarmeem.onrender.com (if the name is free)
     runtime: docker
-    plan: starter
-    region: frankfurt
+    plan: free
+    region: frankfurt             # same region as the database: fast queries
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ready/
-    preDeployCommand: python manage.py migrate --noinput && python manage.py load_knowledge
-    numInstances: 2
-    envVars: &shared
+    autoDeploy: true              # every merge to main goes live
+    envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: FIELD_ENCRYPTION_KEYS
-        sync: false
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_ALLOWED_HOSTS
-        value: "tarmeem.onrender.com,tarmeem.app,www.tarmeem.app"
-      - key: PUBLIC_BASE_URL
-        sync: false
+        value: "tarmeem.onrender.com"
+      - key: RUN_MIGRATIONS_ON_START
+        value: "1"
+      - key: RUN_TASKS_INLINE
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "2"
       - key: TRUST_PROXY_HEADERS
         value: "1"
       - key: NUM_PROXIES
-        value: "2"
+        value: "1"
       - key: DATABASE_URL
         fromDatabase: { name: tarmeem-db, property: connectionString }
       - key: REDIS_URL
-        fromService: { name: tarmeem-redis, type: keyvalue, property: connectionString }
-      - key: CELERY_BROKER_URL
         fromService: { name: tarmeem-redis, type: keyvalue, property: connectionString }
       - key: EMAIL_BACKEND
         value: django.core.mail.backends.smtp.EmailBackend
       - key: EMAIL_HOST_USER
         value: tarmeem.official@gmail.com
-      - key: EMAIL_HOST_PASSWORD
+      - key: EMAIL_HOST_PASSWORD      # the Gmail "App password" (16 letters). Render asks you for it.
         sync: false
-      - key: TURNSTILE_SITE_KEY
+      - key: DEMO_EMAIL               # optional: an account you can sign in with right away
         sync: false
-      - key: TURNSTILE_SECRET_KEY
+      - key: DEMO_PASSWORD
         sync: false
-      - key: GITHUB_CLIENT_ID
-        sync: false
-      - key: GITHUB_CLIENT_SECRET
-        sync: false
-      - key: GITHUB_WEBHOOK_SECRET
-        sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: METRICS_TOKEN
-        generateValue: true
-      - key: SENTRY_DSN
-        sync: false
-
-  - type: worker
-    name: tarmeem-worker
-    runtime: docker
-    plan: starter
-    region: frankfurt
-    dockerfilePath: ./Dockerfile
-    dockerCommand: celery -A core_project worker -B --loglevel=INFO --concurrency=2 --max-tasks-per-child=200
-    envVars: *shared
 
   - type: keyvalue
     name: tarmeem-redis
-    plan: starter
+    plan: free
     region: frankfurt
     maxmemoryPolicy: allkeys-lru
-    ipAllowList: []
+    ipAllowList: []               # only reachable from inside Render
 
 databases:
   - name: tarmeem-db
-    plan: basic-256mb
+    plan: free
     region: frankfurt
     postgresMajorVersion: "16"
-    ipAllowList: []
+    ipAllowList: []               # only reachable from inside Render

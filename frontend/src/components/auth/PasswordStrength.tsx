@@ -1,9 +1,11 @@
 import { passwordStrength } from './passwordStrength'
+import { useT } from '../../i18n/I18nProvider'
 
 const COLORS = ['var(--sev-critical)', 'var(--sev-critical)', 'var(--sev-medium)', 'var(--ok)', 'var(--ok)']
 
 export function PasswordStrength({ password, email }: { password: string; email: string }) {
-  if (!password) return <small className="field-hint">At least 12 characters with a mix of letters, numbers or symbols.</small>
+  const { t } = useT()
+  if (!password) return <small className="field-hint">{t('At least 12 characters with a mix of letters, numbers or symbols.')}</small>
   const { score, label, tips } = passwordStrength(password, email)
   return (
     <div className="stack" style={{ gap: 6 }} aria-live="polite">
@@ -12,7 +14,7 @@ export function PasswordStrength({ password, email }: { password: string; email:
           <span key={i} style={{ flex: 1, height: 4, borderRadius: 4, background: i < score ? COLORS[score] : 'var(--steel-700)' }} />
         ))}
       </div>
-      <small className="field-hint">{label}{tips.length ? `: ${tips[0].toLowerCase()}.` : '. Nice.'}</small>
+      <small className="field-hint">{t(label)}{tips.length ? `: ${t(tips[0])}` : ` ${t('Nice.')}`}</small>
     </div>
   )
 }

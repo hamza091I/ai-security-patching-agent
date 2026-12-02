@@ -9,6 +9,7 @@ import { PasswordField } from '../components/ui/PasswordField'
 import { ApiError } from '../data/api'
 import { login, loginWithCode, useSession } from '../data/session'
 import { useTurnstile } from '../hooks/useTurnstile'
+import { useT } from '../i18n/I18nProvider'
 
 type State = { error?: string; needCode?: boolean; needCaptcha?: boolean }
 
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const client = useQueryClient()
   const { data: session } = useSession()
   const [email, setEmail] = useState('')
+  const { t } = useT()
   const [captchaNeeded, setCaptchaNeeded] = useState(false)
   const captcha = useTurnstile(session?.captcha_site_key, captchaNeeded)
 
@@ -47,30 +49,30 @@ export default function LoginPage() {
 
   const askCode = state.needCode
   return (
-    <AuthLayout title={<>Broken code, quietly <span className="serif">mended.</span></>} copy="Sign in to see what changed since your last scan and which fixes are waiting for your review.">
+    <AuthLayout title={<>{t('Broken code, quietly')} <span className="serif">{t('mended.')}</span></>} copy={t('Sign in to see what changed since your last scan and which fixes are waiting for your review.')}>
       <div className="stack" style={{ gap: 6 }}>
-        <h1>{askCode ? 'Enter your code' : 'Welcome back'}</h1>
-        <p className="lead">{askCode ? 'Open your authenticator app and type the 6-digit code, or use a backup code.' : 'Sign in to your Tarmeem workspace.'}</p>
+        <h1>{askCode ? t('Enter your code') : t('Welcome back')}</h1>
+        <p className="lead">{askCode ? t('Open your authenticator app and type the 6-digit code, or use a backup code.') : t('Sign in to your Tarmeem workspace.')}</p>
       </div>
-      {(state.error || params.get('error')) && <div className="alert alert-error" role="alert">{state.error || params.get('error')}</div>}
+      {(state.error || params.get('error')) && <div className="alert alert-error" role="alert">{t(state.error || params.get('error') || '')}</div>}
       <form action={submit} className="stack" noValidate={false}>
         {askCode ? (
-          <Field label="Authentication code" name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="123 456" required autoFocus maxLength={20} />
+          <Field label={t('Authentication code')} dir="ltr" name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="123 456" required autoFocus maxLength={20} />
         ) : (
           <>
-            <Field label="Work email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required autoFocus
+            <Field label={t('Work email')} dir="ltr" name="email" type="email" autoComplete="email" placeholder="you@company.com" required autoFocus
               value={email} onChange={(e) => setEmail(e.target.value)} />
-            <PasswordField label="Password" name="password" autoComplete="current-password" placeholder="Your password" required
-              below={<Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="small" style={{ justifySelf: 'end' }}>Forgot password?</Link>} />
+            <PasswordField label={t('Password')} name="password" autoComplete="current-password" placeholder={t('Your password')} required
+              below={<Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="small" style={{ justifySelf: 'end' }}>{t('Forgot password?')}</Link>} />
             {captcha.enabled && <div ref={captcha.box} />}
           </>
         )}
-        <Button type="submit" variant="primary" wide loading={pending} loadingText={askCode ? 'Checking code' : 'Signing in'}>
-          {askCode ? 'Verify and sign in' : 'Sign in'}
+        <Button type="submit" variant="primary" wide loading={pending} loadingText={askCode ? t('Checking code') : t('Signing in')}>
+          {askCode ? t('Verify and sign in') : t('Sign in')}
         </Button>
       </form>
       {!askCode && <SsoButtons providers={session?.sso ?? []} />}
-      <p className="auth-switch">New to Tarmeem? <Link to="/signup">Create an account</Link></p>
+      <p className="auth-switch">{t('New to Tarmeem?')} <Link to="/signup">{t('Create an account')}</Link></p>
     </AuthLayout>
   )
 }

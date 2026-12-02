@@ -55,11 +55,27 @@ class PasswordResetConfirmView(APIView):
 
 class VerifyEmailView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = "password_reset"
 
     def post(self, request):
-        if not account_tokens.verify_email(str(request.data.get("token", ""))[:200]):
-            return fail("This link expired or was already used.", "invalid_token")
+        user = account_tokens.verify_email(str(request.data.get("token", ""))[:200])
+        if user is None:
+            return fail("This link expired or was already used. Sign in and send a new one.", "invalid_token")
+        if request.user.is_authenticated and request.user.pk == user.pk:
+            request.session["email_verified"] = True
         return Response({"status": "success", "verified": True})
+
+
+class ResendVerificationView(APIView):
+    """Send a fresh confirmation link to the signed-in person's email."""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        if account_tokens.is_verified(request.user):
+            return Response({"status": "success", "already_verified": True})
+        account_tokens.send_verification(request.user)
+        return Response({"status": "success", "message": "We sent a new link. It can take a minute to arrive."})
 
 
 class ChangePasswordView(APIView):

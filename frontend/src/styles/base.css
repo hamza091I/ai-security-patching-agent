@@ -28,8 +28,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .muted { color: var(--steel-300); }
 .small { font-size: var(--text-sm); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip-link { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--steel-700); padding: 8px 12px; border-radius: var(--radius-sm); }
-.skip-link:focus { left: 8px; }
+.skip-link { position: absolute; inset-inline-start: -999px; top: 8px; z-index: 50; background: var(--steel-700); padding: 8px 12px; border-radius: var(--radius-sm); }
+.skip-link:focus { inset-inline-start: 8px; }
 .stack { display: grid; gap: var(--space-4); }
 .row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
@@ -39,3 +39,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 ::-webkit-scrollbar-thumb { background: var(--steel-600); border-radius: 10px; border: 2px solid var(--ink-900); }
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+/* Right-to-left (Arabic). Same layout, mirrored; Arabic fonts with the same feel. */
+:root { --dir-sign: 1; }
+[dir="rtl"] { --dir-sign: -1; }
+[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] button, [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea {
+  font-family: "Instrument Sans Variable", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+[dir="rtl"] .serif { font-family: "Amiri", "Instrument Serif", serif; font-style: normal; }
+[dir="rtl"] body { line-height: 1.7; }
+/* The closed mobile menu waits just off screen; never let it make the page scroll sideways. */
+html, body { overflow-x: clip; }
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+/* Code, emails and file names always read left to right, even inside Arabic text. */
+pre, code, [dir="ltr"] { unicode-bidi: isolate; }

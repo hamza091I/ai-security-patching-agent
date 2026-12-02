@@ -25,13 +25,24 @@ def send_verification(user):
     emails.send_verify_email(user.email, f"{settings.PUBLIC_BASE_URL}/verify-email?token={raw}")
 
 
+def is_verified(user):
+    """Unverified only while a pending check exists. Accounts from SSO, invites and
+    before this feature have no pending check, so they count as verified."""
+    return not EmailVerification.objects.filter(user=user, verified_at__isnull=True).exists()
+
+
+def mark_verified(user):
+    EmailVerification.objects.filter(user=user, verified_at__isnull=True).update(verified_at=timezone.now())
+
+
 def verify_email(raw):
-    item = EmailVerification.objects.filter(token_hash=_hash(raw or ""), verified_at__isnull=True).first()
+    """Returns the user whose email was confirmed, or None."""
+    item = EmailVerification.objects.select_related("user").filter(token_hash=_hash(raw or ""), verified_at__isnull=True).first()
     if not item or item.expired():
-        return False
+        return None
     item.verified_at = timezone.now()
     item.save(update_fields=["verified_at"])
-    return True
+    return item.user
 
 
 def send_password_reset(user):

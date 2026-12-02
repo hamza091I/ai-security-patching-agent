@@ -8,7 +8,7 @@
 .nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-pill); color: var(--steel-200); text-decoration: none; font-size: var(--text-sm); font-weight: 500; }
 .nav-link:hover { background: var(--glass); color: var(--steel-50); }
 .nav-link.active { background: var(--glass-strong); color: var(--steel-50); box-shadow: inset 0 0 0 1px var(--glass-line); }
-.nav-link .count { margin-left: auto; font-size: var(--text-xs); color: var(--steel-300); }
+.nav-link .count { margin-inline-start: auto; font-size: var(--text-xs); color: var(--steel-300); }
 .sidebar-foot { margin-top: auto; display: grid; gap: var(--space-3); }
 .workspace-switch { width: 100%; }
 .main { min-width: 0; display: flex; flex-direction: column; }
@@ -24,13 +24,13 @@
 .panel-flat { background: transparent; border-style: dashed; }
 /* Stat: a short rule on top, big light number, small label (as in the reference). */
 .stat { display: grid; gap: 6px; padding: var(--space-4) 0; border-top: 1px solid var(--glass-line); position: relative; }
-.stat::before { content: ""; position: absolute; top: -1px; left: 0; width: 28px; height: 1px; background: var(--steel-200); }
+.stat::before { content: ""; position: absolute; top: -1px; inset-inline-start: 0; width: 28px; height: 1px; background: var(--steel-200); }
 .stat strong { font-family: var(--font-display); font-size: var(--text-3xl); color: var(--steel-50); line-height: 1; font-weight: 400; letter-spacing: -0.03em; }
 .stat span { color: var(--steel-300); font-size: var(--text-sm); }
 .stat.alarm::before { background: var(--sev-critical); width: 44px; }
 
 .table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.table th { text-align: left; font-weight: 500; color: var(--steel-300); padding: 10px 12px; border-bottom: 1px solid var(--glass-line); }
+.table th { text-align: start; font-weight: 500; color: var(--steel-300); padding: 10px 12px; border-bottom: 1px solid var(--glass-line); }
 .table td { padding: 12px; border-bottom: 1px solid var(--glass-line); vertical-align: top; }
 .table tr:hover td { background: var(--glass); }
 .table-wrap { overflow-x: auto; }
@@ -47,7 +47,7 @@
 .auth { position: relative; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .pixel-horizon { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .auth-nav { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-4) clamp(20px, 4vw, 48px); }
-.auth-nav nav { margin-left: auto; display: flex; gap: var(--space-5); align-items: center; font-size: var(--text-sm); }
+.auth-nav nav { margin-inline-start: auto; display: flex; gap: var(--space-5); align-items: center; font-size: var(--text-sm); }
 .auth-nav nav a:not(.btn) { color: var(--steel-200); text-decoration: none; }
 .auth-nav nav a:not(.btn):hover { color: var(--steel-50); }
 .auth-grid { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; padding: var(--space-5) clamp(20px, 4vw, 48px) var(--space-7); width: min(1280px, 100%); margin: 0 auto; }
@@ -63,11 +63,13 @@
 .auth-switch { color: var(--steel-300); font-size: var(--text-sm); }
 
 @media (max-width: 960px) {
+  .hide-on-phone { display: none; }
+  .topbar { gap: var(--space-2); }
   .shell { grid-template-columns: 1fr; }
-  .sidebar { position: fixed; z-index: 40; width: min(300px, 86vw); translate: -100% 0; transition: translate 0.2s var(--ease); }
+  .sidebar { position: fixed; z-index: 40; inset-inline-start: 0; width: min(300px, 86vw); translate: calc(-100% * var(--dir-sign)) 0; transition: translate 0.2s var(--ease); }
   .sidebar.open { translate: 0 0; box-shadow: 20px 0 60px rgba(0,0,0,0.5); }
   .menu-toggle { display: inline-flex; }
-  .page, .topbar { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .page, .topbar { padding-inline: var(--space-4); }
   .auth-grid { grid-template-columns: 1fr; }
   .auth-nav nav a:not(.btn) { display: none; }  /* keep one clear action on small screens */
   .auth-stage { display: none; }

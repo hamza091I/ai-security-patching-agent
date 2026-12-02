@@ -27,6 +27,13 @@ class SignupAndOnboardingTests(TestCase):
         session = self.client.get("/api/v1/auth/session/").data
         self.assertTrue(session["authenticated"])
         self.assertTrue(session["needs_onboarding"])
+        self.assertFalse(session["user"]["email_verified"])
+        blocked = self.client.post("/api/v1/workspaces/", {"name": "Too early"}, format="json")
+        self.assertEqual(blocked.status_code, 403)
+        self.assertEqual(blocked.json()["code"], "email_not_verified")
+        token = next(m for m in mail.outbox if "Confirm" in m.subject).body.split("token=")[1].split()[0]
+        self.assertEqual(self.client.post("/api/v1/auth/verify-email/", {"token": token}, format="json").status_code, 200)
+        self.assertTrue(self.client.get("/api/v1/auth/session/").data["user"]["email_verified"])
         made = self.client.post("/api/v1/workspaces/", {"name": "Acme Security", "invites": [
             {"email": "omar@gmail.com", "role": "ADMIN"}, {"email": "lina@gmail.com", "role": "VIEWER"}]}, format="json")
         self.assertEqual(made.status_code, 201)
@@ -53,6 +60,8 @@ class SignupAndOnboardingTests(TestCase):
         token = mail.outbox[-1].body.split("invite=")[1].split()[0]
         response = self.signup(email="new@gmail.com", invite=token)
         self.assertFalse(response.data["needs_onboarding"])
+        self.assertTrue(response.data["email_verified"])  # the invite proved the inbox
+        self.assertEqual(self.client.get("/api/v1/overview/").status_code, 200)
         self.assertTrue(Membership.objects.filter(organization=org, user__email="new@gmail.com", role="DEVELOPER").exists())
 
 
@@ -116,3 +125,31 @@ class LoginTests(TestCase):
         self.assertEqual(self.client.delete("/api/v1/me/data/", {"password": "wrong"}, format="json").status_code, 400)
         self.assertEqual(self.client.delete("/api/v1/me/data/", {"password": STRONG}, format="json").status_code, 200)
         self.assertFalse(User.objects.filter(email="sara@gmail.com").exists())
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class EmailVerificationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.client.post("/api/v1/auth/signup/", {"name": "Lina", "email": "lina@gmail.com", "password": STRONG}, format="json")
+
+    def test_account_pages_stay_open_until_confirmed(self):
+        self.assertEqual(self.client.get("/api/v1/auth/session/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/me/data/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/findings/").status_code, 403)
+
+    def test_resend_sends_a_new_link_and_old_one_stops_working(self):
+        old = mail.outbox[-1].body.split("token=")[1].split()[0]
+        self.assertEqual(self.client.post("/api/v1/auth/verify-email/resend/").status_code, 200)
+        new = mail.outbox[-1].body.split("token=")[1].split()[0]
+        self.assertNotEqual(old, new)
+        self.assertEqual(self.client.post("/api/v1/auth/verify-email/", {"token": old}, format="json").status_code, 400)
+        self.assertEqual(self.client.post("/api/v1/auth/verify-email/", {"token": new}, format="json").status_code, 200)
+        self.assertEqual(self.client.post("/api/v1/auth/verify-email/", {"token": new}, format="json").status_code, 400)
+
+    def test_people_created_before_this_feature_are_not_locked_out(self):
+        User.objects.create_user("old@gmail.com", email="old@gmail.com", password=STRONG)
+        other = APIClient()
+        other.post("/api/v1/auth/login/", {"email": "old@gmail.com", "password": STRONG}, format="json")
+        self.assertTrue(other.get("/api/v1/auth/session/").data["user"]["email_verified"])
