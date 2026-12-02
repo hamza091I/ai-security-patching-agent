@@ -24,6 +24,23 @@ You need about 15 minutes. Everything happens in the browser.
    That works without changes. If the demo account is missing, its password was too short: change
    `DEMO_PASSWORD` in the service's **Environment** tab and press **Save, rebuild, and deploy**.
 
+## 3. Brevo (sends email on the free plan)
+
+Render's free plan blocks SMTP, so Gmail can't send from there. Brevo sends over normal
+HTTPS instead. Free: 300 emails a day.
+
+1. Open https://www.brevo.com and press **Sign up free**. Use **tarmeem.official@gmail.com**.
+2. Top right, your name, then **Senders, Domains & Dedicated IPs**, then **Senders**, then
+   **Add a sender**. Name `Tarmeem`, email `tarmeem.official@gmail.com`. Brevo emails you a
+   code: type it in. Now Brevo may send as that address.
+3. Top right, your name, then **SMTP & API**, then the **API Keys** tab, then
+   **Generate a new API key**. Name it `Tarmeem` and copy the key (starts with `xkeysib-`).
+4. In Render, open the `tarmeem` service, then **Environment**. Add `BREVO_API_KEY` with that key
+   and press **Save, rebuild, and deploy**.
+
+The first emails can land in **Spam**. Mark one as "Not spam" and later ones arrive normally.
+On a paid Render plan you can skip Brevo: Gmail SMTP from step 1 works there.
+
 ## Free plan notes
 
 - After 15 minutes without visitors the site sleeps; the next visit takes about a minute.
