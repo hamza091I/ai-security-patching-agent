@@ -1,3 +1,6 @@
 # Known fake value in an old commit: the demo "vulnerable" Python sample used a
 # made-up Stripe-style key. It was never a real secret and was replaced since.
 aecdc6526dc693a0b8afbfca8a61e9b0ca7b86bc:frontend/src/data/samples.ts:stripe-access-token:18
+# Made-up password in a test for the demo-account command (PR #46). Not a real secret;
+# the next commit replaced it with one generated at test time.
+4f5c917e8f42a76e9563e40ff76691e4c4fd4fab:scanner/test_demo_account.py:generic-api-key:10
