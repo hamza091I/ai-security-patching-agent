@@ -45,6 +45,15 @@ try {
     await page.goto(`${BASE}${path}`); await page.waitForLoadState('networkidle')
     check((await page.locator('main, #main').count()) > 0, `opens ${path} in Arabic`)
   }
+  // Scroll animations must never leave content hidden.
+  await page.goto(`${BASE}/about`); await page.waitForLoadState('networkidle')
+  if (process.env.CHECK_GSAP === '1') {
+    check(await page.evaluate(() => Boolean(window.gsap && window.ScrollTrigger)), 'GSAP loads from cdnjs (integrity hash matches)')
+  }
+  await page.evaluate(async () => { for (let y = 0; y <= document.body.scrollHeight; y += 300) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 100)) } })
+  await page.waitForTimeout(1200)
+  const hidden = await page.evaluate(() => [...document.querySelectorAll('.flip, .panel, .stat')].filter((el) => getComputedStyle(el).opacity !== '1').length)
+  check(hidden === 0, `everything is visible after scrolling (${hidden} still hidden)`)
   check(errors.length === 0, `no JavaScript errors (${errors.join(' | ')})`)
 } finally {
   console.log(steps.join('\n'))

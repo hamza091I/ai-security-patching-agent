@@ -51,7 +51,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 SECURE_CSP = {
     "default-src": [CSP.SELF],
-    "script-src": [CSP.SELF, TURNSTILE_ORIGIN],
+    "script-src": [CSP.SELF, TURNSTILE_ORIGIN, "https://cdnjs.cloudflare.com"],  # GSAP (pinned, with SRI)
     "style-src": [CSP.SELF],
     "img-src": [CSP.SELF, "data:"],
     "font-src": [CSP.SELF],

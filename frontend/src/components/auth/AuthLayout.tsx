@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { ReactNode, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import { BrandMark } from '../BrandMark'
 import { MendRing } from '../visual/MendRing'
@@ -6,6 +6,7 @@ import { PixelHorizon } from '../visual/PixelHorizon'
 import { SignalCards } from '../visual/SignalCards'
 import { useT } from '../../i18n/I18nProvider'
 import { LanguageSwitch } from '../LanguageSwitch'
+import { usePageMotion } from '../../hooks/usePageMotion'
 
 /**
  * Sign in / sign up: pixel dusk across the whole screen, the form in a glass card
@@ -14,6 +15,8 @@ import { LanguageSwitch } from '../LanguageSwitch'
 export function AuthLayout({ children, title, copy }: { children: ReactNode; title: ReactNode; copy: string }) {
   const onSignup = useLocation().pathname.startsWith('/signup')
   const { t } = useT()
+  const grid = useRef<HTMLDivElement>(null)
+  usePageMotion(grid)
   return (
     <div className="auth">
       <PixelHorizon />
@@ -26,7 +29,7 @@ export function AuthLayout({ children, title, copy }: { children: ReactNode; tit
           <Link className="btn btn-sm" to={onSignup ? '/login' : '/signup'}>{onSignup ? t('Sign in') : t('Create account')}</Link>
         </nav>
       </header>
-      <div className="auth-grid">
+      <div className="auth-grid" ref={grid}>
         <main id="main" className="auth-card glass">{children}</main>
         <aside className="auth-stage">
           <span className="badge badge-dot">{t('Tarmeem security')}</span>

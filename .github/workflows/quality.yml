@@ -104,7 +104,7 @@ jobs:
       - name: Install Chrome for Playwright
         run: cd frontend && npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Click through the app
-        run: cd frontend && BASE=http://127.0.0.1:8000 node e2e/smoke.mjs
+        run: cd frontend && CHECK_GSAP=1 BASE=http://127.0.0.1:8000 node e2e/smoke.mjs
       - name: Server log (on failure)
         if: failure()
         run: tail -100 server.log
