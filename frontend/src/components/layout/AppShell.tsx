@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { Link, Outlet } from 'react-router'
 import { Menu } from 'lucide-react'
 import { Sidebar } from './Sidebar'
@@ -7,11 +7,14 @@ import { ErrorBoundary } from '../ErrorBoundary'
 import { SkeletonRows } from '../ui/Bits'
 import { useT } from '../../i18n/I18nProvider'
 import { LanguageSwitch } from '../LanguageSwitch'
+import { usePageMotion } from '../../hooks/usePageMotion'
 
 export function AppShell() {
   const [open, setOpen] = useState(false)
   const { data } = useSession()
   const { t } = useT()
+  const main = useRef<HTMLElement>(null)
+  usePageMotion(main)
   const initials = (data?.user?.name ?? '?').slice(0, 2).toUpperCase()
   return (
     <div className="shell">
@@ -26,7 +29,7 @@ export function AppShell() {
           <Link to="/app/scan" className="btn btn-primary btn-sm">{t('Scan code')}</Link>
           <Link to="/app/settings" className="avatar" aria-label={t('Account settings')} title={data?.user?.email}>{initials}</Link>
         </header>
-        <main id="main">
+        <main id="main" ref={main}>
           <ErrorBoundary>
             <Suspense fallback={<div className="page"><SkeletonRows rows={6} /></div>}><Outlet /></Suspense>
           </ErrorBoundary>
