@@ -84,3 +84,8 @@
   .filters { grid-template-columns: 1fr 1fr; }
   .invite-row { grid-template-columns: 1fr; }
 }
+
+/* Terms and privacy: one readable column */
+.legal { max-width: 72ch; gap: var(--space-6); }
+.legal h2 { font-size: var(--text-lg); }
+.legal p { color: var(--steel-100); line-height: 1.7; }

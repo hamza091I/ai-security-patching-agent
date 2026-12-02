@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { arabic } from './ar'
+import { arabic } from './ar/index'
 import { guessLang, Lang, saveLang, setCurrentLang, translate, Vars } from './translate'
 
 type I18n = { lang: Lang; dir: 'ltr' | 'rtl'; t: (key: string, vars?: Vars) => string; setLang: (lang: Lang) => void }
