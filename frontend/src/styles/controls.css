@@ -82,3 +82,4 @@ textarea.input { padding: var(--space-3) var(--space-4); min-height: 120px; resi
 .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--glass); border: 1px solid var(--glass-line); justify-self: start; }
 .tab { padding: 8px 16px; border: 0; background: none; color: var(--steel-300); cursor: pointer; border-radius: var(--radius-pill); font-weight: 500; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
 .tab[aria-selected="true"] { color: var(--steel-50); background: var(--glass-strong); }
+.text-link { background: none; border: 0; padding: 0; color: var(--steel-50); text-decoration: underline; text-decoration-color: var(--steel-500); text-underline-offset: 3px; cursor: pointer; font: inherit; }

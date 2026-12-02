@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { easeOut, project, rotate, torusPoints } from './ringGeometry'
+import { useT } from '../../i18n/I18nProvider'
 
 /**
  * Tarmeem's hero object: a ring made of pixels. A few pixels are broken (red)
  * and get mended one by one (they flash white). Drag to spin it.
  * It assembles itself once when it appears, then turns slowly.
  */
-export function MendRing({ size = 420, label = 'A ring of pixels being repaired. Drag to rotate.' }: { size?: number; label?: string }) {
+export function MendRing({ size = 420, label }: { size?: number; label?: string }) {
+  const { t } = useT()
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -105,8 +107,8 @@ export function MendRing({ size = 420, label = 'A ring of pixels being repaired.
 
   return (
     <div className="mend-ring" style={{ width: size, height: size }}>
-      <canvas ref={canvas} style={{ width: size, height: size }} tabIndex={0} role="img" aria-label={label} />
-      <span className="drag-hint" aria-hidden>Drag</span>
+      <canvas ref={canvas} style={{ width: size, height: size }} tabIndex={0} role="img" aria-label={label ?? t('A ring of pixels being repaired. Drag to rotate.')} />
+      <span className="drag-hint" aria-hidden>{t('Drag')}</span>
     </div>
   )
 }

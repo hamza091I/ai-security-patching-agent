@@ -14,6 +14,9 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => lazy(loa
 const ForgotPassword = page(() => import('./pages/ForgotPasswordPage'))
 const ResetPassword = page(() => import('./pages/ResetPasswordPage'))
 const VerifyEmail = page(() => import('./pages/VerifyEmailPage'))
+const CheckEmail = page(() => import('./pages/CheckEmailPage'))
+const Terms = page(() => import('./pages/TermsPage'))
+const Privacy = page(() => import('./pages/PrivacyPage'))
 const Welcome = page(() => import('./pages/WelcomePage'))
 const Onboarding = page(() => import('./pages/OnboardingPage'))
 const About = page(() => import('./pages/AboutPage'))
@@ -50,6 +53,9 @@ export function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/check-email" element={<CheckEmail />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/welcome" element={<RequireAuth allowNoWorkspace><Welcome /></RequireAuth>} />

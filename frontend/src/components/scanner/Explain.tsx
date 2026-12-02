@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { streamText } from '../../data/stream'
+import { useT } from '../../i18n/I18nProvider'
 
 /** Streams a plain-words explanation of a saved finding, piece by piece. */
 export function Explain({ findingId }: { findingId: number }) {
   const [text, setText] = useState('')
+  const { t } = useT()
   const [state, setState] = useState<'loading' | 'done' | 'error'>('loading')
   const started = useRef(false)
   useEffect(() => {
@@ -14,8 +16,8 @@ export function Explain({ findingId }: { findingId: number }) {
       .then(() => setState('done'), () => setState('error'))
     return () => controller.abort()
   }, [findingId])
-  if (state === 'error' && !text) return <div className="alert alert-error">The explanation couldn't load. Try again in a moment.</div>
-  return <div className="explain" aria-live="polite">{renderMarkdown(text)}{state === 'loading' && <span className="cursor" aria-hidden />}</div>
+  if (state === 'error' && !text) return <div className="alert alert-error">{t("The explanation couldn't load. Try again in a moment.")}</div>
+  return <div className="explain" dir="ltr" aria-live="polite">{renderMarkdown(text)}{state === 'loading' && <span className="cursor" aria-hidden />}</div>
 }
 
 /** Turns the few markdown bits we use (## headings, ``` code) into elements. Never uses innerHTML. */

@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/I18nProvider'
 // Small glass cards that float around the ring, like readings from a live scan.
 
 function Spark({ points, color }: { points: number[]; color: string }) {
@@ -16,11 +17,12 @@ function Bars({ values, color }: { values: number[]; color: string }) {
 }
 
 export function SignalCards() {
+  const { t } = useT()
   return (
     <div className="signal-cards" aria-hidden>
-      <div className="signal glass s1"><small><i style={{ background: 'var(--sev-critical)' }} />Risk score</small><strong>86 to 31</strong><Spark points={[86, 84, 71, 66, 52, 44, 39, 31]} color="var(--sev-critical)" /></div>
-      <div className="signal glass s2"><small><i style={{ background: 'var(--lavender)' }} />Fixed this week</small><strong>24</strong><Bars values={[3, 5, 2, 6, 4, 7, 9, 8]} color="var(--lavender)" /></div>
-      <div className="signal glass s3"><small><i style={{ background: 'var(--ok)' }} />Last scan</small><strong>412 ms</strong><Spark points={[5, 9, 4, 12, 6, 8, 5, 7]} color="var(--ok)" /></div>
+      <div className="signal glass s1"><small><i style={{ background: 'var(--sev-critical)' }} />{t('Risk score')}</small><strong>{t('86 to 31')}</strong><Spark points={[86, 84, 71, 66, 52, 44, 39, 31]} color="var(--sev-critical)" /></div>
+      <div className="signal glass s2"><small><i style={{ background: 'var(--lavender)' }} />{t('Fixed this week')}</small><strong>24</strong><Bars values={[3, 5, 2, 6, 4, 7, 9, 8]} color="var(--lavender)" /></div>
+      <div className="signal glass s3"><small><i style={{ background: 'var(--ok)' }} />{t('Last scan')}</small><strong>{t('{ms} ms', { ms: 412 })}</strong><Spark points={[5, 9, 4, 12, 6, 8, 5, 7]} color="var(--ok)" /></div>
     </div>
   )
 }

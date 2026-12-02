@@ -17,6 +17,7 @@ urlpatterns = [
     path("auth/password-reset/", account.PasswordResetRequestView.as_view(), name="password_reset_request"),
     path("auth/password-reset/confirm/", account.PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
     path("auth/verify-email/", account.VerifyEmailView.as_view(), name="verify_email"),
+    path("auth/verify-email/resend/", account.ResendVerificationView.as_view(), name="verify_email_resend"),
     path("auth/change-password/", account.ChangePasswordView.as_view(), name="change_password"),
     path("auth/2fa/setup/", twofa.TwoFactorSetupView.as_view(), name="two_factor_setup"),
     path("auth/2fa/disable/", twofa.TwoFactorDisableView.as_view(), name="two_factor_disable"),
